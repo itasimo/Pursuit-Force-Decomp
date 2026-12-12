@@ -184,12 +184,13 @@ The second key of track 0 decodes to the identity rotation at time 131.0
 - Header bytes 0x08..0x0F.
 - Animation entry +0x08 (second offset, sometimes lower than +0x00), +0x0C
   (0/1/2), +0x14 (`0xCCCCCCCC` or values like `0x0012D5A8`, which look like
-  stale pointers: the docstring's "0xCCCCCCCC" is not always true).
+  stale pointers; not always `0xCCCCCCCC`).
   The `CC`/`CD` fills look like uninitialised exporter memory (speculation).
-- Track entry padding: first u32 is 1 in Convicts_Boss_Ball.anp and
-  Vehicles/YakuzaBossTruck.anp. In those two files the keys do not decode to
-  unit quaternions and the last key time does not match the length, so their
-  keys likely use a different layout. Not handled by the tool.
+- (Solved) Track entry +0x08 is the key format: 1 in Convicts_Boss_Ball.anp
+  and Vehicles/YakuzaBossTruck.anp, 0 everywhere else. Format 1 keys are 32
+  bytes: the same 8 values (quaternion x, y, z, w, translation x, y, z, time)
+  as plain f32. Verified on all 23 such tracks: unit quaternions, increasing
+  times, last key time = animation length. char2gltf reads both formats.
 - Frame rate (30 fps is an assumption), interpolation mode (LINEAR is an
   assumption), looping flags, events/sounds, blending.
 - How extra tracks (props) and the attachment bone 20 are bound at runtime.

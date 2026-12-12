@@ -108,7 +108,7 @@ addition, `N+0x9C` must be 0 or point to `N-0x10`.
 Matrices are row-major, with the translation in the last row (`M[12..14]`). They transform
 row vectors: `v' = v * M`.
 
-Node size: the docstring says 0xB0 bytes, but the tool reads nothing past +0x9C. In the example
+Node size: the tool reads nothing past +0x9C (an earlier comment said 0xB0 bytes). In the example
 file the u32 array of the chunk's node list starts at node+0xA0, and the smallest distance
 between nodes seen in `.pspp3d`/`.pspl3d` is 0xA0, so the node record itself seems to be 0xA0
 bytes (observed).
@@ -235,7 +235,8 @@ type 2 (line strip) prims, which produce no triangles. `strip_tris()` converts:
 - **4 triangle strip**: triangle k = (k, k+1, k+2), with the first two swapped on odd k. Triangles
   with a repeated index (degenerate strip joins) are dropped.
 - **5 triangle fan**: (0, k, k+1).
-- Other types (points, lines, line strip, sprites): no triangles.
+- Lines (1) and line strips (2): no triangles; written as OBJ lines (`l` elements) with their own copy of the placed vertices.
+- Points (0) and sprites (6): not exported (counted as `points_or_sprites_skipped`; none seen).
 
 Each strip has its own copy of its vertices (draws are non-indexed). After conversion:
 
@@ -410,7 +411,7 @@ File size 0x19D4. One chunk at 0. Tag at 0x30.
   scale/offset and the mapping to the separate GE state lists are not decoded. The OBJ output
   has no materials or texture references.
 - Chunk header fields 0x00 and 0x14..0x2F. The chunk header itself is not used by the tool.
-- Node +0x8C..+0x97, and the docstring's 0xB0 node size (observed nodes are 0xA0 apart; see above).
+- Node +0x8C..+0x97, and the exact node size (observed nodes are 0xA0 apart; see above).
 - Mesh descriptor +0x06 and +0x0C onward. Draw entry +0x0A.
 - Bounding-box record: only the 8-corner layout was seen in one file.
 - Skinned meshes: bone matrices, skeleton and bone indices are not decoded. Skinned geometry is
@@ -423,7 +424,7 @@ File size 0x19D4. One chunk at 0. Tag at 0x30.
 - Colour vertex components are skipped, so vertex colours are lost.
 - `VERTEXTYPE` through-mode (bit 23) is not checked. Indexed and morph draws are rejected
   (none seen).
-- Line-strip prims in terrain (type 2) are dropped. What they are used for is unknown.
+- Line-strip prims in terrain (type 2): exported as OBJ lines (`l`), present in all 31 levels. What they are used for is unknown.
 - Resolution of draw groups is heuristic (table matching). Small groups, such as a single quad,
   can match several tables. The ordering rules in section 4 pick one, but a wrong pick is
   possible where no draw entry or adjacent table exists.

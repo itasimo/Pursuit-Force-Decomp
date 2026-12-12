@@ -20,11 +20,11 @@ According to the tool's docstring these are the default high-score tables: 6 rec
 
 | Offset | Size | Type | Tool's name | Meaning |
 |---|---|---|---|---|
-| 0x00 | 1 | u8 | (docstring: "0") | Not output by the tool. On the real file: 0 for score records, 1 for empty/separator records (see below). |
-| 0x01 | 1 | u8 | `flag` | The tool treats non-zero as a separator and skips the record. On the real file this byte is 0 in all 558 records. |
+| 0x00 | 1 | u8 | `empty` | 0 for score records, 1 for empty/separator records (see below). The tool skips records with 1. |
+| 0x01 | 1 | u8 | — | 0 in all 558 records. Not output. |
 | 0x02 | 1 | u8 | `a` | Unknown |
 | 0x03 | 1 | u8 | `b` | Unknown |
-| 0x04 | 4 | u32 | `c` | Unknown. The docstring says it is "always 5". |
+| 0x04 | 4 | u32 | `c` | Unknown. Usually 5, not always (see below). |
 | 0x08 | 4 | u32 | `score` | Score |
 | 0x0C | 8 | char[8] | `name` | Player name, NUL-padded. The tool decodes it as Latin-1 up to the first NUL. Names can fill all 8 bytes with no NUL. |
 
@@ -32,7 +32,7 @@ Board index = record index / 6; slot = record index % 6.
 
 ### Checks against the real file
 
-Two docstring claims do not hold on the real file:
+Two claims of the earlier tool did not hold on the real file (both fixed in the tool):
 
 - **The separator flag is byte 0x00, not 0x01.** Byte 0 is 1 in 103 records:
   - slot 5 of every board (93 records);
@@ -40,7 +40,7 @@ Two docstring claims do not hold on the real file:
 
   These records are all zero from 0x01 to 0x0C. Their name field is `00 BC BC BC BC 00 BC BC`.
 
-  Because the tool tests byte 0x01, it never skips anything. Its CSV contains all 558 records, and the separators appear as rows with every field 0 and an empty name.
+  The tool now skips records whose byte 0x00 is 1 (it used to test byte 0x01, which skipped nothing), so its CSV has the 455 score records.
 - **`c` is not always 5.** In score records:
   - byte 0x04 is 5 (399 records) or 4 (56 records);
   - byte 0x05 is 0–5;

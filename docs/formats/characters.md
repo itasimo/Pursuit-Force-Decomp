@@ -83,9 +83,9 @@ elements 12..14, element 15 = 1. The same 16 floats read column-major are a
 glTF matrix. `char2gltf.mat_to_trs` decomposes +0x80 into glTF TRS; some bones
 (e.g. coat bones) carry a slight non-unit scale.
 
-Note on +0xC0: the char2gltf docstring calls it "a copy used at runtime" of
-+0x80. On Police_Trooper this holds only for bones whose parent chain is
-identity; for all 21 bones `M(+0xC0) * M(+0x00) = I` was verified, i.e. +0xC0 is
+Note on +0xC0: it equals +0x80 only for bones whose parent chain is
+identity (an earlier tool comment called it a copy of +0x80). On
+Police_Trooper, for all 21 bones `M(+0xC0) * M(+0x00) = I` was verified, i.e. +0xC0 is
 the model-space bind matrix (inverse of +0x00). The tools never read +0xC0
 except as a matrix-shape check.
 

@@ -58,7 +58,7 @@ O-0x20 font info block (0x28 bytes, ends at end of file)
 | T+0x04 | 4 | u32 | Pointer to an array of `count` u32 pointers, one per page, each pointing to a 32-byte texture header |
 | T+0x08 | 8 | — | Zero in the files checked |
 
-**font2png does not read this list.** Instead it finds the texture headers by scanning the whole file with `pspptx2png.find_embedded(buf, [0])`.
+font2png reads this list and decodes each page with base 0 (all offsets are file offsets).
 
 Each texture header is the standard 32-byte `.pspptx` header described in `pspptx2png.py`:
 
@@ -109,7 +109,7 @@ To get pixel coordinates, the tool multiplies u and v by the page width and heig
 - `ncodes` u16 entries. Entry c is the glyph index for character code c.
 - 0xFFFF means unmapped; the tool skips any index ≥ glyph count.
 - For the 256-code fonts, the code is a byte of the game's 8-bit text encoding (see `text.md`).
-- For the 0x10000-code fonts, the docstring says the code space is "the font's own glyph numbering". The real files suggest it is UTF-16/Unicode code units instead:
+- For the 0x10000-code fonts, the code is a UTF-16 code unit (Unicode), as in the `_U` string tables. Verified on `Font_JP_M10`: codes 0x30 (`0`), 0x41 (`A`) and U+3042 (hiragana a) map to exactly those glyphs in the atlas. Further evidence:
   - the font name string is `Unicode`;
   - `Font_JP_FE` maps e.g. 0x0041 (`A`) and U+3042 (hiragana a);
   - all but 2 of the 926 distinct characters in `FEC_JP_U.dat` (0x20 and 0x23) have a glyph.
@@ -135,7 +135,9 @@ To get pixel coordinates, the tool multiplies u and v by the page width and heig
 - The extra table (kerning, per the docstring, but not decoded).
 - Glyph fields `a` and `b`.
 
-## Possible tool issue: first atlas page of the JP/Korean fonts
+## Fixed tool issue: first atlas page of the JP/Korean fonts
+
+font2png now reads the texture list (see above) and decodes every page with file-relative offsets. Before that it found the pages by scanning, which went wrong as described below; rendering page 0 of `Font_JP_M10` both ways confirmed it (scan: noise; texture list: the glyph atlas).
 
 `find_embedded` treats a header as standalone (offsets relative to the header itself) when its palette offset is 0x20, its pixel offset is 0x20 + palette size, and the data fits inside the file.
 
@@ -147,4 +149,4 @@ The file-relative reading is the consistent one:
 - Page 0's pixels at 0x60 end exactly at the header (0x20060).
 - In `Font_JP_M10`, the next page's palette starts at 0x20080, and its header uses file-relative offsets (pal 0x20080, pix 0x20480).
 
-So the tool probably decodes page 0 of these fonts from the wrong bytes. This was not verified visually.
+So the scan decoded page 0 of these fonts from the wrong bytes.

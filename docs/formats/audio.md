@@ -163,7 +163,7 @@ stored back to back from offset 0, verified on Boat_Large).
 Loop note: all 49 engine layers contain ADPCM loop flags (6/3), including
 layers whose byte +0x10 is 0. So +0x10 is not a reliable loop flag; the
 tool takes loops from the ADPCM data and only copies +0x10 into the manifest
-as `eva_loop_flag`.
+as `eva_byte_0x10`.
 
 ## `.VAG` (standard Sony, single sound)
 
@@ -204,8 +204,8 @@ rewrapped as an `.at3`-style RIFF, then decoded by ffmpeg. Details in
 
 ## Unknown / not understood
 
-- VIB header u32 at 0x08: always 1. The docstring calls it the category
-  count, but the inline category table has its own count (16 in gameaudio, 0
+- VIB header u32 at 0x08: always 1. An earlier tool comment called it the
+  category count, but the inline category table has its own count (16 in gameaudio, 0
   in speech). Every VIB ends with exactly one extra 40-byte record after the
   table (`"Environment"` in gameaudio, `"Speech"`/`"Common"` + small integer +
   f32 1.0 in speech banks), so 0x08 may be the count of this trailing group
