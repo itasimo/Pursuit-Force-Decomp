@@ -102,7 +102,8 @@ To play it, copy the game folder (with the complete `USRDIR`, including `ALL.PAK
 **Kept as assembly:**
 - functions that fall through into the next one;
 - functions entered from other code (not only at their start);
-- functions that hand an argument register unchanged to a virtual call (m2c guesses those calls' arguments from the registers set just before them and gets pass-through ones wrong).
+- functions that hand an argument register unchanged to a virtual call (m2c guesses those calls' arguments from the registers set just before them and gets pass-through ones wrong);
+- functions listed in `tools/m2c_exclude.txt`: drafts that pass every check but were found to break the game, each with the reason.
 
 **Rejected:**
 - drafts whose signature doesn't match the registers the assembly reads, including float results callers read from `$f0`;
@@ -114,7 +115,7 @@ To play it, copy the game folder (with the complete `USRDIR`, including `ALL.PAK
 - Globals m2c left untyped get the access width the assembly uses, so table lookups read 1, 2 or 4 bytes like the original.
 - Empty wait loops read their flag through a volatile access, because the original rereads it on every pass.
 
-**Final check:** each draft is compiled with pspsnc and accepted only if the object calls the same functions, the same number of times, and touches the same globals as the original.
+**Final check:** each draft is compiled with pspsnc and accepted only if the object calls the same functions, the same number of times, and touches the same globals as the original. Where the original uses branch-likely instructions, the object must also keep every `addiu r, r, k` register update: m2c drops the pointer increments in some of those loops (`strcmp` never advanced and the game hung on the title screen).
 
 The reason for every rejection is written to `build/m2c/report.txt` and `build/m2c/signatures.txt`.
 
