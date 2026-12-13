@@ -57,6 +57,14 @@ original's code is written. The rules:
    on the original. The implementer has no use for it; it documents that
    the two sides stayed apart.
 
+**Complete coverage.** The specs together cover the exact behaviour of every
+function of the original, bugs included: nothing is summarised away. Small
+helpers (accessors, vector maths, constructors, locking wrappers) don't get
+pages of their own; their effects are written into the procedures that use
+them. To make sure nothing is missed, every function a page describes is
+listed in its "Derived from" section, and `tools/spec_coverage.py` reports how
+many of the 6,278 functions are covered (`--missing` lists the rest).
+
 A useful test for any spec: someone could have written it from careful
 experiments on the running game plus the data formats, without ever seeing
 the code. The code just made the work faster and the details exact.
