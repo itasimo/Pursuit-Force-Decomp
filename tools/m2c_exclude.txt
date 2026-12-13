@@ -1,0 +1,5 @@
+# Drafts that compile and pass m2c_auto.py's checks but break the game.
+# Each stays in assembly. One function per line, then the reason and how it
+# was found. Remove a line once the draft (or m2c) is fixed and retested.
+
+func_089C85B4  memory allocator; crashes at boot (bad access in memset at 0x0a000000). Found by bisecting the build, 2026-12.

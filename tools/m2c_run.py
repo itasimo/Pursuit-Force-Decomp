@@ -91,6 +91,22 @@ def _simplify_condition(expr):
     return expr
 
 
+_orig_struct_format = T.StructAccess.format
+
+
+def _struct_format(self, fmt):
+    """A load or store at offset 0 prints as M2C_FIELD(ptr, T *, 0) instead of
+    `*ptr`, like every other offset. `*ptr` takes its width from ptr's C type,
+    which after M2C_ADD/M2C_FIELD is often an integer or void * (a compile
+    error) or a pointer to the wrong size; m2c knows the access's real type."""
+    text = _orig_struct_format(self, fmt)
+    if fmt.valid_syntax and self.offset == 0 and text.startswith("*"):
+        var = T.late_unwrap(self.struct_var)
+        return f"M2C_FIELD({var.format(fmt)}, {T.Type.ptr(self.type).format(fmt)}, 0)"
+    return text
+
+
+T.StructAccess.format = _struct_format
 T.simplify_condition = _simplify_condition
 IS.simplify_condition = _simplify_condition
 T.BinaryOp.format = _format

@@ -676,8 +676,61 @@ def fingerprint_obj(path, name):
     rs = [(o, t, s) for o, t, s in relocs if start <= o < start + size]
     calls = collections.Counter(s for o, t, s in rs if t == 4)   # R_MIPS_26: jal / j
     globs = set(s for o, t, s in rs if t in (5, 6) and not s.startswith("."))
+    return calls, globs, self_increments(path, start, size, {o for o, t, s in rs})
+
+
+LIKELY = re.compile(r"\s(beql|bnel|beqzl|bnezl|blezl|bgtzl|bltzl|bgezl|bc1tl|bc1fl)\s")
+SELF_INC = re.compile(r"addiu\s+\$(\w+), \$(\w+), (-?0x[0-9A-Fa-f]+|-?\d+)\s*$", re.M)
+
+
+def self_increments(path, start, size, reloc_offsets):
+    """Counter of the constants k in `addiu r, r, k` (r not $sp) in the object's code."""
     data = open(path, "rb").read()
-    return calls, globs, None
+    sh = text_section(data)
+    out = collections.Counter()
+    if sh is None:
+        return out
+    base = sh + start
+    for i in range(0, size, 4):
+        if start + i in reloc_offsets:
+            continue
+        w = int.from_bytes(data[base + i:base + i + 4], "little")
+        rs, rt, imm = (w >> 21) & 31, (w >> 16) & 31, w & 0xFFFF
+        if w >> 26 == 9 and rs == rt and rs != 29 and imm:
+            out[imm - 0x10000 if imm & 0x8000 else imm] += 1
+    return out
+
+
+def text_section(data):
+    """File offset of the .text section of a little-endian ELF32 object."""
+    import struct
+    shoff, = struct.unpack_from("<I", data, 0x20)
+    shentsize, shnum, shstrndx = struct.unpack_from("<HHH", data, 0x2E)
+    def sec(i):
+        return struct.unpack_from("<IIIIII", data, shoff + i * shentsize)
+    stroff = sec(shstrndx)[4]
+    for i in range(shnum):
+        name, _, _, _, off, _ = sec(i)
+        if data[stroff + name:stroff + name + 6] == b".text\0":
+            return off
+    return None
+
+
+def lost_updates(asm_body, obj_incs):
+    """m2c drops register updates in some loops built with branch-likely
+    instructions (seen in strcmp, func_089C4C14: both pointer increments
+    vanished, so the loop never advanced). Flag a draft whose object has fewer
+    `addiu r, r, k` than the original for some k, when the original uses
+    branch-likely. Some flagged drafts are fine (the compiler folded the add
+    into an offset); rejecting them only keeps them in assembly."""
+    if not LIKELY.search(asm_body):
+        return None
+    asm_incs = collections.Counter()
+    for r1, r2, k in SELF_INC.findall(asm_body):
+        if r1 == r2 and r1 != "sp":
+            asm_incs[int(k, 0)] += 1
+    missing = {k: v - obj_incs.get(k, 0) for k, v in asm_incs.items() if v > obj_incs.get(k, 0)}
+    return missing or None
 
 
 def check(name, asm_body, obj):
@@ -685,11 +738,14 @@ def check(name, asm_body, obj):
     if fo is None:
         return "function missing from object"
     ca, ga, _ = fingerprint_asm(asm_body)
-    co, go, _ = fo
+    co, go, incs = fo
     if ca != co:
         return f"calls differ: asm {dict(ca - co)} vs C {dict(co - ca)}"
     if ga != go:
         return f"globals differ: asm-only {sorted(ga - go)[:4]} C-only {sorted(go - ga)[:4]}"
+    lost = lost_updates(asm_body, incs)
+    if lost:
+        return f"lost updates: missing addiu r, r, k for k in {lost}"
     return None
 
 
@@ -701,6 +757,16 @@ def compile_one(name):
     r = subprocess.run([SNC] + SNC_FLAGS + [src, "-o", obj], cwd=ROOT, stdin=subprocess.DEVNULL,
                        capture_output=True, text=True, timeout=300)
     return name, r.returncode, (r.stdout + r.stderr).strip()
+
+
+def excluded():
+    """Drafts known to break the game (found by testing), from tools/m2c_exclude.txt.
+
+    One function per line, optionally followed by a comment; # starts a comment line."""
+    path = os.path.join(ROOT, "tools", "m2c_exclude.txt")
+    if not os.path.exists(path):
+        return set()
+    return set(re.findall(r"^\s*(func_[0-9A-F]{8})\b", open(path, encoding="utf-8").read(), re.M))
 
 
 def main(argv):
@@ -729,6 +795,7 @@ def main(argv):
     sig.update(IMPORTS)
     need = interface(funcs, sig)
     in_src = src_functions()
+    excl = excluded()
     os.makedirs(AUTO, exist_ok=True)
     hdr = "#ifndef M2C_GLOBALS_H\n#define M2C_GLOBALS_H\n" + globals_header(header, sig, global_types(funcs)) + "\n#endif\n"
     with open(os.path.join(AUTO, "m2c_globals.h"), "w", encoding="utf-8", newline="\n") as f:
@@ -745,6 +812,8 @@ def main(argv):
         reason = None
         if name in in_src:
             reason = "in src/"
+        elif name in excl:
+            reason = "excluded (tools/m2c_exclude.txt)"
         elif name in keep_asm:
             reason = "entered from other code"
         elif name not in drafts:

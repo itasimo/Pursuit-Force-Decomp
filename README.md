@@ -12,7 +12,7 @@ The aim is to keep this game alive: source code that rebuilds the game, every as
 |------|--------|
 | Executable split | Done: 6,279 functions in `asm/`, all 172 PSP system imports named |
 | Matching rebuild | **Done**: `make` rebuilds the executable byte-identical to the original |
-| Non-matching build (C) | **Plays the first mission**: about 3,700 functions run as machine-decompiled C, the rest as assembly. Boot, menus, profile, career and mission start look the same as the original in PPSSPP, with no crashes during the tested driving |
+| Non-matching build (C) | **Plays the first mission**: about 4,100 functions run as machine-decompiled C, the rest as assembly. Boot, menus, profile, career and mission start look the same as the original in PPSSPP, with no crashes during the tested driving |
 | Hand-cleaned C | 8 functions (the zone system, `src/code_08800000.c`) |
 | Assets | All extracted and convertible to PNG, WAV, OBJ, glTF, TXT/CSV, MP4 (see below) |
 | File formats | Documented in [`docs/formats/`](docs/formats/README.md) |
