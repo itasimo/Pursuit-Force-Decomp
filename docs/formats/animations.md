@@ -80,9 +80,15 @@ bit 15      sign
 bits 14..9  exponent e (6 bits, bias 31)
 bits 8..0   mantissa m (9 bits)
 
-value = 0                                   if e == 0  (sign and m ignored)
-value = (-1)^sign * (1 + m/512) * 2^(e-31)  otherwise
+value = 0                                   if the whole 16-bit value is 0x0000
+value = (-1)^sign * (1 + m/512) * 2^(e-31)  otherwise (also when e == 0)
 ```
+
+The game itself treats only 0x0000 as zero: any other value with e == 0
+(for example 0x8000) decodes to ±(1 + m/512) × 2^−31, a tiny non-zero
+number (spec: [anim-audio.md](../specs/anim-audio.md), quirk Q-700).
+`char2gltf.f16` below returns 0 for every e == 0, which only differs by
+such tiny values.
 
 Python (from `char2gltf.f16`):
 

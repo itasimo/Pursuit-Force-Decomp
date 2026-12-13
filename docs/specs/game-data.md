@@ -46,9 +46,9 @@ All integers are little-endian. "Case-insensitive equal" always means
 | `System_GetLanguage?()` | the game's language number derived from the system language: 0 for English (and when the system call fails) |
 | `Lib_Sprintf?(dest, format, …)`, `Lib_Atoi?(text)` | C library formatted printing to memory and decimal text to integer (base 10, `strtol` rules) |
 | `Lib_StrCaseCmp`, `Lib_StrCopy`, `Lib_StrCat`, `Lib_StrLength`, `Lib_MemSet`, `Lib_MemCopy`, `Lib_Printf`, `Heap_Alloc`, `Heap_Free` | see [files.md](files.md) |
-| `SaveDialog_Construct?`, `SaveDialog_SetText?`, `SaveDialog_Start?`, `SaveDialog_Update?`, `SaveDialog_Finish?`, `SaveDialog_Destroy?` | the save/load dialog object (0x650 bytes), a wrapper of the PSP save-data utility. The PC engine replaces it with its own save/load screen and storage. `SaveDialog_Update?` returns 6 while the dialog is still running and another value when it has finished. |
+| `SaveUtil_Construct`, `SaveUtil_SetText`, `SaveUtil_Start`, `SaveUtil_Update`, `SaveUtil_Finish`, `SaveUtil_Destroy` | the save/load dialog object (0x650 bytes), a wrapper of the PSP save-data utility. The PC engine replaces it with its own save/load screen and storage. `SaveUtil_Update` returns 6 while the dialog is still running and another value when it has finished. |
 | `MemoryStick_Inserted?()` | 1 when a memory card is present, else 0 (PC: always 1) |
-| `Texture_Load?(name, 0)`, `Sprite_Init?`, `Sprite_Setup?`, `Sprite_SetTexture?`, `Sprite_Destroy?` | texture and 2D sprite helpers |
+| `Texture_Load(name, 0)`, `Material_Init`, `Sprite_Setup?`, `Material_SetTexture`, `Sprite_Destroy?` | texture and 2D sprite helpers |
 | `Sfx_Play?(sound, 0x1000, 0x1000, 0, 0)` | plays a front-end sound effect |
 
 ### Game states referred to
@@ -914,7 +914,7 @@ Original: func_08850F20
 - **Description:** starts the save dialog without a description (used for
   request modes 3–5).
 - **Behaviour:**
-  1. `SaveDialog_Start?(saveDialog, mode, title, kind, argA, argB)`.
+  1. `SaveUtil_Start(saveDialog, mode, title, kind, argA, argB)`.
      `subject` is not used.
   2. Set `dialogFinished` to 0 and `dialogRunning` to 1.
 
@@ -938,7 +938,7 @@ Original: func_08850F68
         fetch text 0x51; `p` = `Session_CompletionPercent()`.
      4. `Lib_Sprintf?(scratch, "%s: %s\n\r%s: %d%%", text 0x42, text id,
         text 0x51, p)`; `Text_ToUtf8(dialogDetails, scratch)`.
-     5. `SaveDialog_SetText?(saveDialog, dialogTitle, dialogSubtitle,
+     5. `SaveUtil_SetText(saveDialog, dialogTitle, dialogSubtitle,
         dialogDetails, iconImage, iconImageSize, 0, 0, bgImage,
         bgImageSize, 0, 0, emptyImage, emptyImageSize, dialogName)`.
   3. Otherwise the **mission** form:
@@ -951,9 +951,9 @@ Original: func_08850F68
         area name text (table above), text 0x45, number + 1)`. Otherwise
         `scratch` keeps the subtitle text **[quirk Q-208]**.
      5. `Text_ToUtf8(dialogDetails, scratch)`.
-     6. `SaveDialog_SetText?` as in the progress form, but with
+     6. `SaveUtil_SetText` as in the progress form, but with
         `ghostImage`, `ghostImageSize` in place of the icon.
-  4. `SaveDialog_Start?(saveDialog, mode, title, kind, argA, argB)` (the
+  4. `SaveUtil_Start(saveDialog, mode, title, kind, argA, argB)` (the
      dialog pointer read again).
   5. Set `dialogFinished` to 0 and `dialogRunning` to 1.
 
@@ -962,7 +962,7 @@ Original: func_08850F68
 Original: func_0885161C
 
 - **Behaviour:**
-  1. `SaveDialog_Start?(saveDialog, 6, "", deleteParameter, 0, 0)`.
+  1. `SaveUtil_Start(saveDialog, 6, "", deleteParameter, 0, 0)`.
   2. Set `dialogFinished` to 0 and `dialogRunning` to 1.
 
 ### Text_ToUtf8 (dest, source)
@@ -985,7 +985,7 @@ Original: func_08851730
 - **Behaviour:** in this order:
   1. If `saveDialog` is 0: `lang` = `System_GetLanguage?()`; allocate 0x650
      bytes with `Heap_Alloc(4, …)`; if that worked, call
-     `SaveDialog_Construct?(it, "UCUS98640", 5, lang)`. Set `saveDialog` to
+     `SaveUtil_Construct(it, "UCUS98640", 5, lang)`. Set `saveDialog` to
      the allocation (0 if it failed).
   2. Set `ejectFlag`, `cardState`, `dialogRunning`, `dialogFinished`,
      `flag18224` to 0; `pendingKind` and `result` to 0; `promptChoice` to
@@ -999,11 +999,11 @@ Original: func_08851730
      way): create a callback named `CallbackEvent` running
      `MemoryCard_Callback`, store it in `callbackId`, and register it with
      the memory card device `fatms0:` for insert/eject notifications.
-  6. `cardIconTexture` = `Texture_Load?("Data\MemoryCard\MemCardIcon.pspptx", 0)`.
-  7. `cardIconSprite` = `Heap_Alloc(16, 0x3C)`; `Sprite_Init?(it)`; set its
+  6. `cardIconTexture` = `Texture_Load("Data\MemoryCard\MemCardIcon.pspptx", 0)`.
+  7. `cardIconSprite` = `Heap_Alloc(16, 0x3C)`; `Material_Init(it)`; set its
      byte 0x11 to 1 and its s32 at 0x04 to −1 (reading the global again
      each time); `Sprite_Setup?(it, 0, 2, 10, 0, 0x00FFFFFF)`;
-     `Sprite_SetTexture?(it, cardIconTexture)`.
+     `Material_SetTexture(it, cardIconTexture)`.
 
 ### MemoryCard_Shutdown ()
 
@@ -1012,7 +1012,7 @@ Original: func_08851984
 - **Behaviour:**
   1. Platform part: unregister `callbackId` from `fatms0:` and delete the
      callback.
-  2. If `saveDialog` is not 0: `SaveDialog_Destroy?(saveDialog, 3)` (frees
+  2. If `saveDialog` is not 0: `SaveUtil_Destroy(saveDialog, 3)` (frees
      it). `saveDialog` is left unchanged **[quirk Q-212]**.
   3. Set `iconImage`, `ghostImage`, `bgImage`, `emptyImage` and
      `cardIconTexture` to 0 without freeing them.
@@ -1056,10 +1056,10 @@ Original: func_08851C34
   dialog's status when it has just finished.
 - **Behaviour:**
   1. Set `requestMode` to `mode`.
-  2. If `dialogRunning` is set: `s` = `SaveDialog_Update?(saveDialog)`. If
+  2. If `dialogRunning` is set: `s` = `SaveUtil_Update(saveDialog)`. If
      `s` is 6, return 6. Otherwise set `dialogRunning` to 0,
      `dialogFinished` to 1, `requestMode` to 7; call
-     `SaveDialog_Finish?()`; print `SaveLoad complete` (newline) with
+     `SaveUtil_Finish()`; print `SaveLoad complete` (newline) with
      `Lib_Printf`; return `s`.
   3. If `dialogFinished` is set, or `mode` is 7 or more (unsigned), return 6.
   4. Mode 0, 1 or 2: `MemoryCard_StartSave(saveTitle, saveSubject,
@@ -1172,7 +1172,7 @@ Original: func_08851E10
   `Session_OptionsDiffer?`, `Session_GetMissionGrade?`,
   `LeaderTable_Init?`, `LeaderTable_Merge?`, `System_GetLanguage?`,
   `Lib_Sprintf?`, `Lib_Atoi?`, `SaveDialog_*?`, `MemoryStick_Inserted?`,
-  `Texture_Load?`, `Sprite_*?`, `Sfx_Play?`) belong to pages not written
+  `Texture_Load`, `Sprite_*?`, `Sfx_Play?`) belong to pages not written
   yet.
 
 ## Derived from

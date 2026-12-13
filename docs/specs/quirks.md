@@ -101,5 +101,60 @@ Entry format:
 | Q-507 | [platform.md](platform.md#quirks) | Screen copies overwrite the texture pool. | yes |
 | Q-508 | [platform.md](platform.md#quirks) | Timer precision. | yes |
 | Q-509 | [platform.md](platform.md#quirks) | Vertex format edge cases. | yes |
+| Q-600 | [gu.md](gu.md#quirks) | The clear colour has no alpha; alpha comes from the stencil. | yes |
+| Q-601 | [gu.md](gu.md#quirks) | What a clear covers. | yes |
+| Q-602 | [gu.md](gu.md#quirks) | A clear changes the vertex state. | yes |
+| Q-603 | [gu.md](gu.md#quirks) | Unmasked fields. | yes |
+| Q-604 | [gu.md](gu.md#quirks) | Texture sizes are rounded down to powers of two; 0 breaks the word. | yes |
+| Q-605 | [gu.md](gu.md#quirks) | Float parameters keep 24 bits. | yes |
+| Q-606 | [gu.md](gu.md#quirks) | Integer halving. | yes |
+| Q-607 | [gu.md](gu.md#quirks) | Fog with no distance. | yes |
+| Q-608 | [gu.md](gu.md#quirks) | Swapping buffers writes no command. | yes |
+| Q-609 | [gu.md](gu.md#quirks) | Enabling a state number above 21. | yes |
+| Q-610 | [gu.md](gu.md#quirks) | Matrix shapes. | yes |
+| Q-611 | [gu.md](gu.md#quirks) | Default depth buffer. | yes |
+| Q-612 | [gu.md](gu.md#quirks) | Mipmap bias range. | yes |
+| Q-613 | [gu.md](gu.md#quirks) | Failed finish leaves the list open. | no (PSP only) |
+| Q-614 | [gu.md](gu.md#quirks) | Draws without a vertex address continue. | yes |
+| Q-700 | [anim-audio.md](anim-audio.md#quirks) | Packed float zero. | yes |
+| Q-701 | [anim-audio.md](anim-audio.md#quirks) | Sampling before the first key. | yes |
+| Q-702 | [anim-audio.md](anim-audio.md#quirks) | Finish callback argument. | yes |
+| Q-703 | [anim-audio.md](anim-audio.md#quirks) | Rates above 44 100 Hz are clamped. | yes |
+| Q-704 | [anim-audio.md](anim-audio.md#quirks) | Whole sectors copied for banks. | yes |
+| Q-705 | [anim-audio.md](anim-audio.md#quirks) | Loose bank files are not closed. | yes |
+| Q-706 | [anim-audio.md](anim-audio.md#quirks) | Paused sounds ignore the volume settings. | yes |
+| Q-707 | [anim-audio.md](anim-audio.md#quirks) | Stream without memory. | yes |
+| Q-800 | [audio-draw.md](audio-draw.md#quirks) | A sound with both flags 0x2 (speech) and 0x1 starts at the effects volume but every later refresh uses the speech volume, so its volume jumps on the first refresh if the two settings differ. | yes |
+| Q-801 | [audio-draw.md](audio-draw.md#quirks) | Only sounds with flag 0x1 are marked for refresh. | yes |
+| Q-802 | [audio-draw.md](audio-draw.md#quirks) | When the loose file cannot be opened the sample record has already been taken and is never released; −1 is returned. | yes |
+| Q-803 | [audio-draw.md](audio-draw.md#quirks) | When the loose file cannot be opened it returns 0, a valid bank index, and the bank record it took stays in use with no data. | yes |
+| Q-804 | [audio-draw.md](audio-draw.md#quirks) | A name missing from the archive gives size 0, so the data size is 0xFFFFFFD0: the allocation fails and the copy of that many bytes would crash the original. | yes |
+| Q-805 | [audio-draw.md](audio-draw.md#quirks) | The screen offset, halved colour and camera-origin subtraction are applied to the caller's vertices in place. | yes |
+| Q-806 | [audio-draw.md](audio-draw.md#quirks) | Starting a sound whose sample is still fading out on another record takes over that record's voice: the sample is **not** restarted (it continues from where the fading sound is), its volume ramps from the fading sound's current level, and the fading record's callback is never called. | yes |
+| Q-807 | [audio-draw.md](audio-draw.md#quirks) | The loop ends as soon as the decoder reports the end of a non-looping stream; the decoded data still in the ring buffer (up to 0x6000 bytes, about 0.1 s) is never played, so the end of win/lose jingles is cut. | yes |
+| Q-808 | [audio-draw.md](audio-draw.md#quirks) | The thread is deleted without being stopped; if it is still running the deletion fails silently and the record is marked free while the thread goes on playing. | yes |
+| Q-900 | [math.md](math.md#quirks) | Stale fourth component. | yes |
+| Q-901 | [math.md](math.md#quirks) | Vector-unit precision. | yes |
+| Q-902 | [math.md](math.md#quirks) | Cosine table scale. | yes |
+| Q-903 | [math.md](math.md#quirks) | Huge arguments. | yes |
+| Q-904 | [math.md](math.md#quirks) | Text to float. | yes |
+| Q-905 | [math.md](math.md#quirks) | Load file name not bounded. | no (PSP only) |
+| Q-906 | [math.md](math.md#quirks) | Vertex format from polygon 0. | yes |
+| Q-907 | [math.md](math.md#quirks) | Batch material not cleared. | yes |
+| Q-908 | [math.md](math.md#quirks) | Quadratic solver edge cases. | yes |
+| Q-1000 | [meshes.md](meshes.md#quirks) | Quaternion product writes w first. | yes |
+| Q-1001 | [meshes.md](meshes.md#quirks) | Slerp of perpendicular quaternions. | yes |
+| Q-1002 | [meshes.md](meshes.md#quirks) | Scale maximum carried between records. | yes |
+| Q-1003 | [meshes.md](meshes.md#quirks) | Skin index size. | yes |
+| Q-1004 | [meshes.md](meshes.md#quirks) | Skin batch numbering. | yes |
+| Q-1005 | [meshes.md](meshes.md#quirks) | Skin limits. | yes |
+| Q-1006 | [meshes.md](meshes.md#quirks) | Skins are never freed. | yes |
+| Q-1007 | [meshes.md](meshes.md#quirks) | Bounds "size" is negative. | yes |
+| Q-1008 | [meshes.md](meshes.md#quirks) | Strip winding ignored. | yes |
+| Q-1009 | [meshes.md](meshes.md#quirks) | Skin mesh reads its vertex count early. | yes |
+| Q-1010 | [meshes.md](meshes.md#quirks) | Null material slots in skin meshes. | yes |
+| Q-1011 | [meshes.md](meshes.md#quirks) | Shadow queue limit. | yes |
+| Q-1012 | [meshes.md](meshes.md#quirks) | Submeshes without material are invisible. | yes |
+| Q-1013 | [meshes.md](meshes.md#quirks) | Morph weight cache. | yes |
 
 New entries are added as the behaviour specs are written.

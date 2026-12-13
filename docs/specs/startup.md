@@ -432,7 +432,7 @@ Original: func_08846074
 - **Behaviour:**
   1. `texture` = `Texture_Load("data\frontend\PursuitForceSplashScreen_USA.pspptx", none)`.
   2. Three times:
-     1. `Gfx_BeginFrame?(0, 0)`.
+     1. `Render_BeginFrame(0, 0)`.
      2. Take room for one textured rect (two textured vertices) with
         `Gfx_AllocTexturedRects?(1)`.
      3. First vertex: x 0, y 0, z 0, colour 0xFFFFFFFF. Second: x 480,
@@ -442,9 +442,9 @@ Original: func_08846074
         (header 0x0E). (The original converts each through a float and
         back; the value is unchanged.) Otherwise the texture coordinates
         are left as they were in the pool **[quirk Q-103]**.
-     5. `Texture_Bind?(texture)` (also when none), draw the rect with
+     5. `Material_Apply(texture)` (also when none), draw the rect with
         `Gfx_DrawTexturedRects?(vertices, 1, 0xFFFF)`, then
-        `Gfx_Flush?(0)` and `Gfx_Present?(1)`.
+        `Gfx_Flush?(0)` and `Render_EndFrame(1)`.
   3. `Heap_Free(texture)` (through its variable).
 
 ### Frame_ResetTiming ()
@@ -472,7 +472,7 @@ Original: func_08843974
   `frameTime` (through `Time_SetFrameTime?`), `fadeTimer`,
   `fadeDuration`, `pulseLevel`, the input tables.
 - **Behaviour:** **[exact]** in this order:
-  1. `Gfx_BeginFrame?(1, 1)`, `DebugText_BeginFrame?()`, `Timer_Update?(frameTimer)`,
+  1. `Render_BeginFrame(1, 1)`, `DebugText_BeginFrame?()`, `Timer_Update?(frameTimer)`,
      `FrameHook_Update?()`, `Audio_Update?()`, `Pulse_Update()`.
   2. `r` = `targetFrameTime / nominalFrameTime` (f32). If `r` is greater
      than 1.0 (that is, not `r ≤ 1.0`), `r` = 1.0; otherwise if `r` < 0.75,
@@ -515,7 +515,7 @@ Original: func_08843A84
         `Gfx_DrawRectsB?(vertices, 1, 0xFFFF)`, then
         `Material_Apply?(flatMaterial, 0)` again.
   8. If `frameCallback` is not none, call it.
-  9. `Gfx_Flush?(0)`, then `Gfx_Present?(1)`.
+  9. `Gfx_Flush?(0)`, then `Render_EndFrame(1)`.
 
 ### Pulse_Update ()
 

@@ -585,9 +585,9 @@ Original: func_089B5214
 
 Original: func_089B545C
 
-- **Behaviour:** get the current display-list position (`Gu_ListPosition?`
+- **Behaviour:** get the current display-list position (`Gu_ListPosition`
   with none), run `Texture_EmitState` there, and make the returned end the
-  new position (`Gu_SetListPosition?`).
+  new position (`Gu_SetListPosition`).
 
 ### Gfx_SetTextureDefaults ()
 
@@ -619,7 +619,7 @@ Original: func_089B5540
 Original: func_089B5570
 
 - **Behaviour:** load `matrix` as the GE texture-generation matrix
-  (`Gu_SetMatrix?` with type 3). PC: the renderer's texture matrix.
+  (`Gu_SetMatrix` with type 3). PC: the renderer's texture matrix.
 
 ### Texture_SetDefaults (texture)
 
@@ -712,7 +712,7 @@ Original: func_089B6390
         the image data and advancing by ((`s` × `W`) >> 1) + `s`.
      8. 4-bit: `pixels` = `Heap_Alloc(16, (W >> 1) × rows)` (no room for mip
         levels, which are not built although `mipLevels` stays 3); a
-        temporary buffer of (`W` × `rows`) >> 1 bytes (`Heap_AllocAligned4?`);
+        temporary buffer of (`W` × `rows`) >> 1 bytes (`Mem_Alloc`);
         for each pair of index bytes `p0`, `p1` from `base` (pairs while the
         pair's first offset < `W` × `rows`): byte = (`List_IndexOf(p1)` AND
         0xF) << 4 | (`List_IndexOf(p0)` AND 0xF) (`List_IndexOf` searches
@@ -737,15 +737,15 @@ Original: func_089B56B4
      (restored to 0).
   2. `Texture_Init(texture, width, height, 3, VRAM + 0x154000, none)`.
      Draw into VRAM offset 0x154000, format 8:8:8:8, buffer width `width`.
-  3. Select the global texture `screenTexture?` (`Texture_Bind?`). Blend
+  3. Select the global texture `screenTexture?` (`Material_Apply`). Blend
      add with fixed factors 0xFFFFFF and 0 (plain copy). Texture: 8:8:8:8,
      no mips, linear (not swizzled), image 512 × 272, buffer width 512, at
      the source frame buffer. Function modulate with alpha; wrap repeat;
      mapping mode (0, 0, 1). Disable blending; enable 2-D texturing and
      fragment colour doubling; disable alpha test.
   4. Get room for 2 sprite vertices (`Gfx_AllocVertices?(1)`); depth test
-     function 1, depth writes off (`Gfx_SetDepthFunc?(1)`,
-     `Gfx_SetDepthWrite?(0)`).
+     function 1, depth writes off (`Render_SetDepthFunc(1)`,
+     `Render_SetDepthWrite(0)`).
   5. Vertex 0: u = 0, v = 0, x = trunc(`x` + 0.5), y = trunc(`y` + 0.5),
      colour 0xFFFFFFFF. Vertex 1: u = `width`, v = `height` (each converted
      u32 → float → int), x = trunc((`scaledWidth` + `x`) + 0.5),
@@ -1041,11 +1041,11 @@ Original: func_089B6E4C
 ## Open questions
 
 - Functions outside this page, provisional names: `VBlank_SetHandler?`,
-  `Gu_ListPosition?`, `Gu_SetListPosition?`, `Gu_SetMatrix?`,
-  `Texture_Bind?`, `screenTexture?` (the global texture it binds in
-  `Gfx_CaptureScreenRegion`), `Gfx_AllocVertices?`, `Gfx_SetDepthFunc?`,
-  `Gfx_SetDepthWrite?`, `Gfx_DrawSprites?`, `RgbToHsv?`, `HsvToRgb?`,
-  `Reloc_Register?`, `Reloc_Lookup?`, `Heap_AllocAligned4?` (`Heap_Alloc`
+  `Gu_ListPosition`, `Gu_SetListPosition`, `Gu_SetMatrix`,
+  `Material_Apply`, `screenTexture?` (the global texture it binds in
+  `Gfx_CaptureScreenRegion`), `Gfx_AllocVertices?`, `Render_SetDepthFunc`,
+  `Render_SetDepthWrite`, `Gfx_DrawSprites?`, `RgbToHsv?`, `HsvToRgb?`,
+  `Reloc_Register?`, `Reloc_Lookup?`, `Mem_Alloc` (`Heap_Alloc`
   with alignment 4).
   The GE wrapper calls (filter, wrap, blend, copy image…) are the PSP
   graphics library and belong to the rendering page.

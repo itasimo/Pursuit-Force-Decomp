@@ -121,10 +121,10 @@ Original: func_08800144
      (a signed comparison, so −1 means "none"), take the position of that
      entity (`Entity_GetPosition`), ignoring `position`. **[quirk Q-003]**
      Otherwise take `position`.
-  4. Compute the difference between that point and `zone.centre` with the
-     vector subtraction helper, and its squared length with the squared
-     length helper (math page; they fix the precision and the number of
-     components).
+  4. Compute the difference between that point and `zone.centre` with
+     `Vec_Sub`, and its squared length with `Vec_LengthSq`, which uses the
+     x, y and z components only (both on the math page, which fixes their
+     precision).
   5. The result is 1 if the squared length is less than **or equal to**
      `zone.radiusSq` **[exact]**, else 0.
 
@@ -208,7 +208,6 @@ Original: func_088003A4
 
 ## Open questions
 
-- Number of components in `Vec_LengthSq` (3 or 4): math page.
 - `Level_FindChunk`, `Entity_Get`, `Entity_GetPosition`: level and entity
   pages.
 

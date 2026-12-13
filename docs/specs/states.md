@@ -62,11 +62,11 @@ that moment.
 | frameTime | f32 | the time step of this frame |
 | baseFrameTime | f32 | the nominal time step |
 | scaledFrameTime | f32 | the time step the gameplay uses; several entries reset it to `baseFrameTime` |
-| effectTimer, effectLength | f32, f32 | a pair of timers: `Frame_BeginUpdate?` counts `effectTimer` down while `effectLength` is above 0. `InGame_Enter` sets both to 0.0, `MissionResult_Enter` to 0.3 |
+| effectTimer, effectLength | f32, f32 | a pair of timers: `Frame_Start` counts `effectTimer` down while `effectLength` is above 0. `InGame_Enter` sets both to 0.0, `MissionResult_Enter` to 0.3 |
 | frameFlagA | u8 | set to 0 by `InGame_Enter`, to 1 by `MissionResult_Enter` |
 | resultShown | u8 | set to 0 by `InGame_Enter`, to 1 by `MissionResult_Enter`; while it is non-zero the pause menu cannot be closed (see `Paused_LateUpdate`) |
 | mainView | pointer | the main view (camera and screen) object. Offset 0xE0: clear colour (u32, set by `View_SetClearColour?`). Offset 0xD4: screen width (u32). Offset 0xF0: pointer to an object whose bytes 0x80–0x8F are a 4-float position used while a cutscene plays |
-| presentFlag | u8 | a byte read by `Gfx_Present?`; `LevelUnload_Update` sets it to 0 |
+| presentFlag | u8 | a byte read by `Render_EndFrame`; `LevelUnload_Update` sets it to 0 |
 
 ### Game globals used here
 
@@ -95,7 +95,7 @@ that moment.
 | landscapeStream | record | the landscape record; offsets 0x9BC and 0x9C0 are two s32 streaming states (1 and 2 mean "busy") |
 | frontendEntry | u8 | how the frontend was entered; 15 means "after a mission" |
 | currentCase, currentCaseMission | s32, s32 | the case (gang, 0–4) and the mission within it |
-| movieSkippable | u8 | selects the second argument of `Movie_Play?` (60 when non-zero, −1 otherwise) |
+| movieSkippable | u8 | selects the second argument of `Movie_Play` (60 when non-zero, −1 otherwise) |
 | pendingResultScreen | s32 | −1 when no case-result screen is pending |
 | quickFrontendLoad | u8 | when non-zero, the next frontend load uses load kind 2 (no loading screen drawn); cleared by `FrontendStart_Enter` |
 | loadKind | s32 | which loader `Loading_Run?` runs: 0 the level loader, 1 or 2 the frontend loader (`Frontend_Load`). Only kind 1 draws the frontend loading screen |
@@ -204,7 +204,7 @@ Original: func_088F5F60
      `resultShown` to 0.
   2. `View_SetClearColour?(mainView, 0xFF000000)`.
   3. `Heap_DebugHook(0, 0)` (does nothing).
-  4. `Audio_ResumeAll?()`.
+  4. `Audio_ResumeAll()`.
 
 ### InGame_Update (state)
 
@@ -215,15 +215,15 @@ Original: func_088F5C38
 - **Reads / changes:** `frameTime`, `scaledFrameTime`, `baseFrameTime`,
   `gameMode`; everything the called subsystems change.
 - **Behaviour:** **[exact]** the calls in this order:
-  1. If the state's `busy` byte is non-zero, call `Frame_BeginUpdate?()`.
+  1. If the state's `busy` byte is non-zero, call `Frame_Start()`.
      **[quirk Q-400]**
-  2. `Clock_Advance?(frameTime)`, `FrameFlag_Clear?()`,
+  2. `Materials_AdvanceClock(frameTime)`, `FrameFlag_Clear?()`,
      `Vehicles_PreUpdate?()`, `Weapons_PreUpdate?()`,
      `Environment_Tick?()` (empty), `Players_Update?()`,
      `AttackPatterns_Update?()`.
   3. If `Cutscene_IsPlaying?()` is false, call `AttackPatterns_Tick?()`.
   4. `Cutscene_Update?()`.
-  5. Ask `Cutscene_IsPlaying?()` again: if false, call `Timers_Update?()`;
+  5. Ask `Cutscene_IsPlaying?()` again: if false, call `Meters_UpdateAll()`;
      if true, set `scaledFrameTime` to `baseFrameTime`.
   6. `GameMode_Update?()`, `MissionHandler_Update?()` (empty),
      `Environment_Update?()`, `Vehicles_Update?()`, `Characters_Update?()`,
@@ -284,30 +284,30 @@ Original: func_088F5FBC
   1. `second` = (`Player_UsesSecondPass?(player)` is non-zero). If `second`,
      the first pass is 1 and the second pass 2; otherwise the first pass is
      −1 and the second pass 0.
-  2. `Render_BeginScene?()`, `Gfx_SetLighting?(1)`, `Gfx_SetupFrame?()`,
-     `Render_SetupCamera?()`, `Gfx_SetLighting?(1)`, `Landscape_Draw?()`,
+  2. `ShadowVolumes_Begin()`, `Lighting_Enable(1)`, `Lights_Apply()`,
+     `Gfx_EnableTexturing()`, `Lighting_Enable(1)`, `Landscape_Draw?()`,
      `Effects_DrawA?()`, `Vehicles_Draw?()`, `Characters_Draw?()`,
      `Objects_Draw?()`, `Effects_DrawB?()` (empty),
      `Characters_DrawB?()`, `Weapons_Draw?()`, `Effects_DrawC?()` (empty),
      `Vehicles_DrawC?()`, `Ghost_Draw?()`, `Characters_DrawC?()`,
-     `Sound3D_Draw?()`, `Vehicles_DrawB?()`, `Render_EndScene?()`,
+     `Sound3D_Draw?()`, `Vehicles_DrawB?()`, `ShadowVolumes_Flush()`,
      `Environment_Draw?()` (empty), `Players_Draw?()`,
      `GameMode_Draw?()`, `Landscape_DrawLate?()`.
   3. Switch lighting off by appending the single graphics command
      "lighting enable = 0" to the display list (on the PSP: the word
      0x17000000 written at the list's current position, which then moves
-     on by 4 bytes). It does not go through `Gfx_SetLighting?`, so that
+     on by 4 bytes). It does not go through `Lighting_Enable`, so that
      function's remembered setting stays 1.
   4. `Scene_Render?(first pass)`, `Effects_DrawD?()`,
      `Effects_DrawPass?(first pass)`, `Hud_Draw?()`, `Effects_DrawE?()`.
   5. If `second`: `View_SetFog?(mainView, 0.5, 500.0, 4096.0)`, clear the
-     depth buffer (`Gu_Clear?(4)`), `Scene_Render?(second pass)`,
+     depth buffer (`Gu_Clear(4)`), `Scene_Render?(second pass)`,
      `Effects_DrawPass?(second pass)`.
   6. `Vehicles_DrawLate?()`.
   7. If `second`: `View_SetFog?(mainView, 5.0, 500.0, 4096.0)`.
   8. `Cutscene_Draw?()`.
   9. If `noOverlay` is 0, call `GameMode_DrawOverlay?()`.
-  10. If the `busy` byte of `state` is non-zero, call `Frame_EndDraw?()`.
+  10. If the `busy` byte of `state` is non-zero, call `Frame_Present()`.
       **[quirk Q-400]**
 
 ### States_ConstructLight ()
@@ -316,7 +316,7 @@ Original: func_088F61D0
 
 - **Description:** a static constructor run before the program starts
   (listed right after `States_Construct`).
-- **Behaviour:** `Light_Construct?(frontendLight)`. Nothing reads the
+- **Behaviour:** `Light_Construct(frontendLight)`. Nothing reads the
   light afterwards; the engine may construct it or not.
 
 ### Paused_Enter (state)
@@ -325,7 +325,7 @@ Original: func_088F62E0
 
 - **Inputs:** `state`, the S3 state object.
 - **Behaviour:** **[exact]**:
-  1. `Audio_PauseAll?()`, then `Weapons_Pause?()`.
+  1. `Audio_PauseAll()`, then `Weapons_Pause?()`.
   2. Set `scaledFrameTime` to `baseFrameTime`.
   3. Call the pause menu's "open" method with the argument 0: the method in
      slot 0x68 of the method table found at offset 0x18 of the `pauseMenu`
@@ -338,13 +338,13 @@ Original: func_088F62E0
 
 Original: func_088F61F0
 
-- **Behaviour:** `Frame_BeginUpdate?()`, then `GameMenus_Update?()`.
+- **Behaviour:** `Frame_Start()`, then `GameMenus_Update?()`.
 
 ### Paused_Draw (state)
 
 Original: func_088F6214
 
-- **Behaviour:** `GameMenus_Draw?()`, then `Frame_EndDraw?()`. The game
+- **Behaviour:** `GameMenus_Draw?()`, then `Frame_Present()`. The game
   world is not drawn.
 
 ### Paused_LateUpdate (state)
@@ -379,11 +379,11 @@ Original: func_088F6AA4
 - **Description:** S4's Update: frees the level. S4 has no Enter, Draw or
   Exit of its own; this runs once, then S4's LateUpdate leaves.
 - **Behaviour:** **[exact]** order:
-  1. `Gfx_Reset?()`, `View_SetClearColour?(mainView, 0)`.
+  1. `VramPool_Clear()`, `View_SetClearColour?(mainView, 0)`.
   2. Set `presentFlag` to 0.
-  3. Two blank frames: `Frame_BeginUpdate?()`, `Frame_EndDraw?()`,
-     `Frame_BeginUpdate?()`, `Frame_EndDraw?()`.
-  4. `Sound_Flush?()`.
+  3. Two blank frames: `Frame_Start()`, `Frame_Present()`,
+     `Frame_Start()`, `Frame_Present()`.
+  4. `Sound_Flush()`.
   5. `MissionHandler_Unload?()`, `Results_Unload?()`,
      `GameMode_UnloadA?()`, `Ghost_Unload?()` (empty),
      `Environment_Unload?()` (empty), `Effects_Unload?()`,
@@ -391,7 +391,7 @@ Original: func_088F6AA4
      `Objects_Unload?()`, `Vehicles_Unload?()`, `Characters_Unload?()`,
      `Misc_Unload?()`, `Weapons_UnloadB?()`, `AI_Unload?()`,
      `Surfaces_Unload()`, `Weapons_Unload?()`, `Player_Unload?()`,
-     `AI_UnloadA?()`, `AI_UnloadB?()`, `Timers_Unload?()` (empty),
+     `AI_UnloadA?()`, `AI_UnloadB?()`, `Meter_Nothing()` (empty),
      `Players_Unload?()`, `Zones_Idle()` (empty), `Landscape_UnloadA?()`
      (empty), `Hud_Unload?()`, `Sound3D_Unload?()` (empty),
      `GameMenus_Create?()`, `GameMode_UnloadB?()`, `GameMode_Unload?()`.
@@ -410,18 +410,18 @@ Original: func_088F65DC
   music, and starts the hot-lap save question in time-trial mode.
 - **Reads / changes:** see the steps.
 - **Behaviour:** **[exact]** order:
-  1. `Power_Lock?()` (PSP: keep the console from sleeping; the PC engine
+  1. `Power_Lock()` (PSP: keep the console from sleeping; the PC engine
      does nothing).
   2. If `Stream_IsPlaying?(0)`, call `Stream_Stop?(0, 1)`. Then
      `Stream_Close?(0)`.
   3. Set the first 32-bit word of `sharedRecord?` to 0, then
      `currentMenu` to none, `nextMenu` to none.
-  4. `Timers_Reset?()`, `Environment_Start?()` (empty), `Results_Reset?()`,
+  4. `Meters_InitAll()`, `Environment_Start?()` (empty), `Results_Reset?()`,
      `MissionHandler_Reset?()`, `Cutscene_Stop?()`, `Sound3D_Start?()`,
      `Hud_Start?()`, `Player_Start?()`, `Landscape_Start?()`,
      `Players_Start?()`, `GameMode_Start?()`, `AI_Start?()`,
      `Weapons_Start?()`, `Landscape_StartB?()`.
-  5. `Audio_SetMusicVolume?(settings[0x340])`.
+  5. `Audio_SetMusicVolume(settings[0x340])`.
   6. Music:
      - If `levelEnded` is non-zero: only if `levelEndKind` is 1, open the
        win or lose music: if `missionWon` is 0,
@@ -441,7 +441,7 @@ Original: func_088F65DC
      `Scene_LateUpdate?()`, `Objects_LateUpdate?()`.
   9. Hot-lap save: only if `levelEnded` is 0, `settings[0x334]` (u32) is
      less than 32, `gameMode` is 2 and `hotlapAsked` is 0:
-     1. If `Save_CheckStorage?()` returns 1:
+     1. If `MemoryCard_IsInserted()` returns 1:
         1. Set `hotlapPending` to 1.
         2. Format the file name `HOTLAP%02d.BIN` with
            `settings[0x14] + 1` (s32) into a local buffer.
@@ -452,7 +452,7 @@ Original: func_088F65DC
            the two `Ghost_` calls made in that order after the mission
            number is read.
      2. Otherwise set `hotlapAsked` to 1.
-  10. `Frame_ResetTiming?()`, `Sound_Flush?()`, `Power_Unlock?()`.
+  10. `Frame_ResetTiming()`, `Sound_Flush()`, `Power_Unlock()`.
 
 ### LevelStart_Update (state)
 
@@ -461,13 +461,13 @@ Original: func_088F634C
 - **Description:** S5's Update: keeps the landscape streaming around the
   player and answers the hot-lap save question.
 - **Behaviour:** **[exact]**:
-  1. `Frame_BeginUpdate?()`.
+  1. `Frame_Start()`.
   2. `Landscape_StreamAround?(address of byte 0x10 of
      Characters_Get?(Players_GetCharacterIndex?(0)), 1)`.
   3. If `gameMode` is not 2 or `hotlapPending` is not 1, stop.
   4. If `hotlapAsked` is non-zero: if `dialogState` is 0, set
      `hotlapPending` to 0. Stop.
-  5. Otherwise `answer` = `Save_RunDialog?(3)` (s32) and:
+  5. Otherwise `answer` = `MemoryCard_Request(3)` (s32) and:
      - answer 7: set `dialogState` and `dialogChoice` to 0,
        `hotlapPending` to 0, `hotlapAsked` to 1, then call
        `Ghost_SaveDeclined?()`.
@@ -489,7 +489,7 @@ Original: func_088F649C
      s16 x, y, z.
   2. Fill them: (0, 0, −1) and (480, 272, −1), both with colour 0xFF000000.
   3. `Gfx_DrawRects?(vertices, 1, 0xFFFF)`.
-  4. `Frame_EndDraw?()`.
+  4. `Frame_Present()`.
 
 ### LevelStart_LateUpdate (state)
 
@@ -516,19 +516,19 @@ Original: func_088F690C
 
 Original: func_088F6D3C
 
-- **Behaviour:** `Audio_PauseAll?()`.
+- **Behaviour:** `Audio_PauseAll()`.
 
 ### SaveDialog_Update (state)
 
 Original: func_088F6CF4
 
-- **Behaviour:** `Frame_BeginUpdate?()`, then `Results_Update?()`.
+- **Behaviour:** `Frame_Start()`, then `Results_Update?()`.
 
 ### SaveDialog_Draw (state)
 
 Original: func_088F6D18
 
-- **Behaviour:** `Frame_EndDraw?()` only.
+- **Behaviour:** `Frame_Present()` only.
 
 ### SaveDialog_LateUpdate (state)
 
@@ -540,20 +540,20 @@ Original: func_088F6D34
 
 Original: func_088F6D58
 
-- **Behaviour:** `Audio_ResumeAll?()`.
+- **Behaviour:** `Audio_ResumeAll()`.
 
 ### MissionMessage_Enter (state)
 
 Original: func_088F6CC0
 
-- **Behaviour:** `Audio_PauseAll?()`, then set `scaledFrameTime` to
+- **Behaviour:** `Audio_PauseAll()`, then set `scaledFrameTime` to
   `baseFrameTime`.
 
 ### MissionMessage_Update (state)
 
 Original: func_088F6C08
 
-- **Behaviour:** `Frame_BeginUpdate?()`, then
+- **Behaviour:** `Frame_Start()`, then
   `MissionHandler_UpdateMessage?()`.
 
 ### MissionMessage_Draw (state)
@@ -564,7 +564,7 @@ Original: func_088F6C2C
   1. `World_Draw(S2's state object, 0)`. S2's `busy` byte is 0 here (S2 is
      not running), so `World_Draw` does not end the frame. **[quirk Q-400]**
   2. `MissionHandler_DrawMessage?()`.
-  3. `Frame_EndDraw?()`.
+  3. `Frame_Present()`.
 
 ### MissionMessage_LateUpdate (state)
 
@@ -588,25 +588,25 @@ Original: func_088F697C
 - **Description:** S8's Enter: freezes the game and plays the win or lose
   music.
 - **Behaviour:** **[exact]**:
-  1. `Power_Lock?()`. **[quirk Q-409]**
+  1. `Power_Lock()`. **[quirk Q-409]**
   2. Set `frameFlagA` and `resultShown` to 1.
   3. Set `currentMenu` to `resultsMenu`.
   4. Set `effectLength` to 0.3, then `effectTimer` to 0.3.
   5. If `Stream_IsPlaying?(0)`, `Stream_Stop?(0, 1)`. Then
      `Stream_Close?(0)`.
-  6. `Audio_SetMusicVolume?(settings[0x340])`.
+  6. `Audio_SetMusicVolume(settings[0x340])`.
   7. If `missionWon` is 0, `Stream_Open?("Music\Lose.at3", musicArchive,
      0, 0, 0)`; otherwise `Stream_Open?("Music\Win.at3", musicArchive, 0,
      0, 0)`. Then `Stream_Start?(0)`.
   8. `Audio_SetEffectsVolume?(settings[0x344])`,
      `Audio_SetSpeechVolume?(settings[0x348])`.
-  9. `Sound_Flush?()`.
+  9. `Sound_Flush()`.
 
 ### MissionResult_Update (state)
 
 Original: func_088F6914
 
-- **Behaviour:** `Frame_BeginUpdate?()`, `Results_Update?()`,
+- **Behaviour:** `Frame_Start()`, `Results_Update?()`,
   `Weapons_PreUpdate?()`, `GameMenus_Update?()`.
 
 ### MissionResult_Draw (state)
@@ -614,7 +614,7 @@ Original: func_088F6914
 Original: func_088F6948
 
 - **Behaviour:** `GameMode_DrawOverlay?()`, `GameMenus_Draw?()`,
-  `Frame_EndDraw?()`.
+  `Frame_Present()`.
 
 ### MissionResult_LateUpdate (state)
 
@@ -649,16 +649,16 @@ Original: func_089688A8
      `Progress_GetMission?(settings, currentCase, currentCaseMission, none,
      none, none)` returns non-zero:
      1. `limit` = 60 if `movieSkippable` is non-zero, else −1.
-     2. By `currentCase` (unsigned): 0 → `Movie_Play?(4, limit)`
-        (Capelli_Win); 1 → `Movie_Play?(2, limit)` (Warlords_Win);
-        2 → `Movie_Play?(6, limit)`; 3 → `Movie_Play?(8, limit)`;
-        4 → `Movie_Play?(10, limit)`; 5 or more → no movie.
+     2. By `currentCase` (unsigned): 0 → `Movie_Play(4, limit)`
+        (Capelli_Win); 1 → `Movie_Play(2, limit)` (Warlords_Win);
+        2 → `Movie_Play(6, limit)`; 3 → `Movie_Play(8, limit)`;
+        4 → `Movie_Play(10, limit)`; 5 or more → no movie.
      3. Then (also when there was no movie) draw two empty frames: twice
-        `Gfx_BeginFrame?(1, 1)`, `Gfx_EndFrame?(0)` (empty),
-        `Gfx_Present?(1)`.
+        `Render_BeginFrame(1, 1)`, `Render_Flush(0)` (empty),
+        `Render_EndFrame(1)`.
      If any of the first four conditions fails, nothing of step 3 happens.
   4. Read `frontendEntry` again. If it is non-zero, or
-     `pendingResultScreen` is not −1: `Text_Load?(1)`,
+     `pendingResultScreen` is not −1: `Text_Load(1)`,
      `CaseResult_LoadTexture?()`, `GangSelect_LoadTexture?()`.
   5. Set `loadKind` to 1 if `quickFrontendLoad` is 0, otherwise to 2. Then
      set `quickFrontendLoad` to 0.
@@ -671,13 +671,13 @@ Original: func_089688A8
 
 Original: func_08968ADC
 
-- **Behaviour:** `Frame_BeginUpdate?()`, then `FrontendMenus_Update?()`.
+- **Behaviour:** `Frame_Start()`, then `FrontendMenus_Update?()`.
 
 ### Frontend_Draw (state)
 
 Original: func_08968B00
 
-- **Behaviour:** `FrontendMenus_Draw?()`, then `Frame_EndDraw?()`.
+- **Behaviour:** `FrontendMenus_Draw?()`, then `Frame_Present()`.
 
 ### FrontendEnd_Update (state)
 
@@ -687,8 +687,8 @@ Original: func_08968B24
   loader.
 - **Behaviour:** **[exact]** order: `FrontendMenus_Destroy?()`,
   `Frontend_UnloadModels?()`, `Frontend_UnloadExtra?()`,
-  `Scene_Destroy?()`, `Unlocks_FreeList()`, `Leaderboard_Unload?()`,
-  `Frontend_UnloadSounds?()`, `Text_Unload?()`, switch to S1
+  `Scene_Destroy?()`, `Unlocks_FreeList()`, `Leaderboard_Unload()`,
+  `Frontend_UnloadSounds?()`, `Text_Unload()`, switch to S1
   (LevelLoad), `Heap_DebugHook("End frontend", 0)`.
 
 ### Frontend_Load ()
@@ -697,10 +697,10 @@ Original: func_0896855C
 
 - **Description:** the frontend's loader (run by `Loading_Run?` while the
   loading screen shows).
-- **Behaviour:** **[exact]** order: `Leaderboard_Load?()`,
+- **Behaviour:** **[exact]** order: `Leaderboard_Load()`,
   `Frontend_LoadSounds?()`, `Unlocks_Prepare()`, `Scene_Create?(32, 32,
   32)`, `Frontend_LoadExtra?()`, `Frontend_LoadModels?()`,
-  `FrontendMenus_Create?()`, `Frontend_SetLayout?(4)`.
+  `FrontendMenus_Create?()`, `Input_SetRepeatTiming(4)`.
 
 ### Frontend_LoadFinish ()
 
@@ -718,11 +718,11 @@ Original: func_089685FC
   under it) into both display buffers. Called by the loading code for load
   kind 1.
 - **Behaviour:** **[exact]**:
-  1. `texture` = `Texture_Load?("data\loading\frontendload.pspptx", 0)`.
-  2. Prepare a sprite: `Sprite_Init?(sprite)`,
-     `Sprite_SetTexture?(sprite, texture)`.
+  1. `texture` = `Texture_Load("data\loading\frontendload.pspptx", 0)`.
+  2. Prepare a sprite: `Material_Init(sprite)`,
+     `Material_SetTexture(sprite, texture)`.
   3. Do twice:
-     1. `Gfx_BeginFrame?(0, 1)`.
+     1. `Render_BeginFrame(0, 1)`.
      2. Take room for one sprite (2 vertices of 16 bytes: u16 u, u16 v,
         u32 colour, s16 x, s16 y, s16 z, 2 bytes unused) with
         `Gfx_AllocSpriteVertices?(1)`.
@@ -731,14 +731,14 @@ Original: func_089685FC
         0xFFFFFFFF; if `texture` is set, u and v are the texture's width
         and height (u16 at offsets 0x0C and 0x0E of the texture).
         **[quirk Q-408]**
-     4. `Sprite_Bind?(sprite, 0)`, `Gfx_DrawSprites?(vertices, 1, 0xFFFF)`.
+     4. `Material_Apply(sprite, 0)`, `Gfx_DrawSprites?(vertices, 1, 0xFFFF)`.
      5. Text position: x = (screen width at `mainView` + 0xD4, read as u32
         and converted to f32) × 0.5, y = 242.0. Look up text string 28.
         `Font_DrawText?(fontMain, 0, position, 0xFFD0D0D0, 1, 0, 8, text,
         0.65, −1.0)`.
-     6. `Gfx_EndFrame?(0)` (empty), `Gfx_Present?(1)`.
-  4. `Texture_Release?(texture)`, `Heap_Free(texture variable)`,
-     `Sprite_Release?(sprite)`.
+     6. `Render_Flush(0)` (empty), `Render_EndFrame(1)`.
+  4. `Texture_Free(texture)`, `Heap_Free(texture variable)`,
+     `Material_Release(sprite)`.
 
 ### Unlocks_Append ()
 
@@ -746,7 +746,7 @@ Original: func_08968B94
 
 - **Description:** adds an empty node at the end of the unlock list.
 - **Behaviour:**
-  1. `node` = `Mem_New?(12)`.
+  1. `node` = `Mem_Alloc(12)`.
   2. If `unlockHead` is none, set it to `node`; otherwise set the `next` of
      the node `unlockCursor` points to to `node`.
   3. Set `unlockCursor` to `node` and `node.next` to none. `kind` and
@@ -804,14 +804,14 @@ Original: func_08968FF4
   1. Clear `rankUnlocks` (0xA8 bytes of 0). Set all 42 `gallerySource`
      entries to kind 0xFF, value 0.
   2. `Data\MissionUnlocks.inp` ([../formats/inp.md](../formats/inp.md)):
-     `tree` = `Ini_Load?(name)`. If loaded: for each child group of the
+     `tree` = `Table_Load(name)`. If loaded: for each child group of the
      root group (first child, then its siblings): `m` =
-     `Missions_IndexFromName?(group name)`; if `m` is not negative, for
+     `Mission_FindIndex(group name)`; if `m` is not negative, for
      each child group of that group: clear a local unlock set, fill it with
      `Unlocks_ParseGroup(child, set)`, then `Unlocks_SetSource(set, 0, m)`.
      Then `Ini_Free?(tree, 3)`.
   3. `Data\RaceUnlocks.inp`: if loaded, for each child group of the root
-     group: `m` = `Missions_IndexFromName?(group name)`; if `m` is not
+     group: `m` = `Mission_FindIndex(group name)`; if `m` is not
      negative, `r` = `Races_IndexFromMission?(m)`; if `r` is not negative,
      clear a local set, `Unlocks_ParseGroup(the group itself, set)`,
      `Unlocks_SetSource(set, 1, r)`. Then `Ini_Free?(tree, 3)`.
@@ -872,7 +872,7 @@ Original: func_089694CC
   key (compared case-sensitively with `Lib_StrCompare`, first match wins):
   - `Vehicle`: `id` = `Vehicle_GetIDFromName(value)`; if 0 ≤ id < 64, set
     vehicle bit `id` (`UnlockSet_SetVehicle?`).
-  - `Route`: `m` = `Missions_IndexFromName?(value)`; if 0 ≤ m < 32, set
+  - `Route`: `m` = `Mission_FindIndex(value)`; if 0 ≤ m < 32, set
     bit m of word 0x08 and then of word 0x0C.
   - `Cheat`: `n` = `Lib_StrToInt?(value)` − 1; if 0 ≤ n < 32, set bit n of
     word 0x10.
@@ -908,7 +908,7 @@ Original: func_088F6D74
      1. If the key equals `Name` (ignoring case), add 1 to `surface`.
      2. If `surface` is not negative: if the key equals `SidewaysFriction`
         (ignoring case), set `sideFriction[surface]` to the value parsed as
-        a float (`Lib_StrToFloat?`); likewise `ForwardFrictionMult` →
+        a float (`Lib_StrToFloat`); likewise `ForwardFrictionMult` →
         `forwardFriction`, `SpeedReduction` → `speedReduction`,
         `WetFactor` → `wetFactor`. Each key is tested in that order.
   3. The next group is the group's next sibling if it has one, otherwise
@@ -928,7 +928,7 @@ Original: func_088F6F5C
 - **Description:** loads the surface table for a level (called by the level
   loader).
 - **Behaviour:** **[exact]**:
-  1. `Surfaces_Parse(Ini_Load?("Data\Surfaces.inp"))`. **[quirk Q-402]**
+  1. `Surfaces_Parse(Table_Load("Data\Surfaces.inp"))`. **[quirk Q-402]**
   2. Copy `sideFriction` into `sideFrictionAlt`, except that entry 6 gets
      `sideFriction[1]`. **[quirk Q-401]**
   3. `surfaceFlag` = 0, 1, 1, 1, 1, 1, 0, 1, 1, 0 (entries 0 to 9).
@@ -1073,8 +1073,8 @@ Original: func_08969EF8
 ## Quirks
 
 - **Q-400, the `busy` byte decides the frame's begin and end.**
-  `InGame_Update` calls `Frame_BeginUpdate?` only when the state object's
-  `busy` byte is non-zero, and `World_Draw` calls `Frame_EndDraw?` only
+  `InGame_Update` calls `Frame_Start` only when the state object's
+  `busy` byte is non-zero, and `World_Draw` calls `Frame_Present` only
   when the `busy` byte of the state object *passed to it* is non-zero.
   So: (a) an extra tick (game-loop page, Q-005; `busy` is 0 there) would
   skip the frame begin; (b) `MissionMessage_Draw` passes S2's object, whose
@@ -1127,14 +1127,14 @@ Original: func_08969EF8
   before S8.
 - What S7 shows exactly, and what sets `showMessageOnResume` and
   `pauseHold` (both stay 0 unless code outside this page writes them).
-- `settings[0x340]` is passed to `Audio_SetMusicVolume?` here; the
+- `settings[0x340]` is passed to `Audio_SetMusicVolume` here; the
   game-loop page's `S1_Enter` passes the same field to
   `Gfx_SetDisplayParameter?`, which may be the same music-volume setter.
 - The meaning of `settings[0x334]` (S5 asks to save a hot lap only while
   it is below 32), and of byte 8 of a mission table entry (`FrontendStart_Enter`
   requires it to play the gang's movie; probably "last mission of the
   case").
-- `Movie_Play?`'s second argument (60 or −1).
+- `Movie_Play`'s second argument (60 or −1).
 - The meaning of the font functions' flag arguments.
 - `frameFlagA` and `effectTimer`/`effectLength`: what they drive.
 

@@ -16,6 +16,11 @@ How Pursuit Force behaves, written for the clean-room engine in `engine/`
 | [system.md](system.md) | File and heap initialisation, the background read queue, codec module loading, render-state setters, pad input, hardware lights and materials | started |
 | [states.md](states.md) | The methods of game states S2–S11, world drawing, surfaces, unlocks and frontend loading | started |
 | [platform.md](platform.md) | PSP system layer (callbacks, UMD, power, volatile memory, timers), textures and the `.tga` loader, VRAM texture pool | started |
+| [gu.md](gu.md) | The PSP graphics library: display-list commands, their bit layouts, and the rendering state the PC renderer must reproduce | started |
+| [math.md](math.md) | Vector and matrix maths, sin/cos tables, the PSP save-data dialog wrapper, string-to-float, Bézier patch meshes | started |
+| [meshes.md](meshes.md) | Meshes, skin meshes and skins, patch sets, stencil shadow volumes, quaternion helpers | started |
+| [anim-audio.md](anim-audio.md) | Animation key sampling and blending; the sound system (banks, channels, streams, mixer, 3D panning) | started |
+| [audio-draw.md](audio-draw.md) | Music and speech streams, sound voices and volumes, 2D/3D draw helpers, node hierarchies, frame begin/end, material lists | started |
 | [engine-m1-assets.md](engine-m1-assets.md) | Milestone 1: engine skeleton and asset library (requirements) | ready |
 
 Subsystem pages, one entry per original function (frontend, vehicles, missions…)

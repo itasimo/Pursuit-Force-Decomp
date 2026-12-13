@@ -43,14 +43,14 @@ referred to by provisional names; their effect is the standard one.
 | `Gu_Display?(on)` | turn the display on |
 | `Gu_SetCallback?(4, function)` | set the "list finished" callback |
 | `Gu_DrawBuffer?(format, address, width)`, `Gu_DispBuffer?(w, h, address, width)`, `Gu_DepthBuffer?(address, width)` | place the colour, display and depth buffers in video memory (addresses are offsets into video memory; width in pixels) |
-| `Gu_Scissor?(x0, y0, x1, y1)` | scissor rectangle; `x1`, `y1` exclusive |
+| `Gu_Scissor?(x, y, width, height)` | scissor rectangle; stored as inclusive corners x + width − 1, y + height − 1 (see [gu.md](gu.md)) |
 | `Gu_Viewport?(cx, cy, w, h)` | viewport centred at (`cx`, `cy`) in the 4096×4096 drawing space, `w`×`h` pixels |
 | `Gu_Offset?(x, y)` | top-left of the screen in the drawing space |
 | `Gu_DepthRange?(near, far)` | depth range |
-| `Gu_Enable?(state)`, `Gu_Disable?(state)` | states: 0 alpha test, 1 depth test, 2 scissor test, 4 blending, 7 fog, 8 clip planes, 11–14 lights 0–3, 21 fragment colour doubling |
-| `Gu_ClearColor?`, `Gu_ClearDepth?`, `Gu_ClearStencil?`, `Gu_Clear?(flags)` | clear values; clear with flags (0x17 = colour, stencil, depth, fast) |
+| `Gu_Enable(state)`, `Gu_Disable(state)` | states: 0 alpha test, 1 depth test, 2 scissor test, 4 blending, 7 fog, 8 clip planes, 11–14 lights 0–3, 21 fragment colour doubling |
+| `Gu_ClearColor?`, `Gu_ClearDepth?`, `Gu_ClearStencil?`, `Gu_Clear(flags)` | clear values; clear with flags (0x17 = colour, stencil, depth, fast) |
 | `Gu_Ambient?(colour)` | ambient light colour and alpha |
-| `Gu_Color?(colour)` | material colour for all components |
+| `Gu_Color(colour)` | material colour for all components |
 | `Gu_ShadeModel?(mode)` | 1 = smooth shading |
 | `Gu_DepthFunc?(f)`, `Gu_DepthMask?(m)` | depth test function; `m` = 1 disables depth writes |
 | `Gu_StencilFunc?(f, ref, mask)`, `Gu_StencilOp?(fail, zfail, zpass)` | stencil test |
@@ -61,7 +61,7 @@ referred to by provisional names; their effect is the standard one.
 | `Gu_Light?(index, type, components, direction)` | light `index` (type 0 = directional; components 2 = diffuse, 6 = diffuse and specular) |
 | `Gu_LightColor?(index, component, colour)` | component 1 ambient, 2 diffuse, 4 specular |
 | `Gu_LightMode?(m)` | 1 = separate specular colour |
-| `Gu_ListPosition?()` / `Gu_SetListPosition?(p)` | read / set the address where the next command word of the current list goes |
+| `Gu_ListPosition()` / `Gu_SetListPosition(p)` | read / set the address where the next command word of the current list goes |
 
 Comparison functions use the PSP numbering: 0 never, 1 always, 2 equal,
 3 not equal, 4 less, 5 less or equal, 6 greater, 7 greater or equal.
@@ -276,7 +276,7 @@ Original: func_089A8130
      of `currentCamera`.
   2. `Gu_Viewport?(vp.x + 2048, vp.y + 2048, vp.width, vp.height)`.
   3. `Gu_DepthRange?(0x7FFF, 0)`.
-  4. `Gu_Scissor?(vp.x, vp.y, vp.width, vp.height)`; `Gu_Enable?(2)`.
+  4. `Gu_Scissor?(vp.x, vp.y, vp.width, vp.height)`; `Gu_Enable(2)`.
   5. Store the low 16 bits of `vp.x` and `vp.y` in `viewportX`,
      `viewportY`.
   6. If `clear` is non-zero, call `Render_ClearScreen`.
@@ -291,7 +291,7 @@ Original: func_089A820C
   camera's clear values.
 - **Behaviour:**
   1. `Gu_ClearDepth?(currentCamera.clearDepth)`,
-     `Gu_ClearColor?(currentCamera.clearColour)`, `Gu_Clear?(0x17)`.
+     `Gu_ClearColor?(currentCamera.clearColour)`, `Gu_Clear(0x17)`.
 
 ### Render_SetDepthFunc (function)
 
@@ -319,7 +319,7 @@ Original: func_089A82A8
   1. Store the three in `alphaFunc`, `alphaRef`, `alphaMask`.
   2. `Gu_AlphaFunc?(alphaFunc, alphaRef, alphaMask)` with the stored
      values.
-  3. `Gu_Enable?(0)`: the alpha test is always switched on.
+  3. `Gu_Enable(0)`: the alpha test is always switched on.
 
 ### Render_SetBlendFunc (op, src, dst, fixA, fixB)
 
@@ -335,8 +335,8 @@ Original: func_089A82E8
 Original: func_089A8328
 
 - **Behaviour:**
-  1. Store `on` (u8) in `blendOn`. If non-zero `Gu_Enable?(4)`, else
-     `Gu_Disable?(4)`.
+  1. Store `on` (u8) in `blendOn`. If non-zero `Gu_Enable(4)`, else
+     `Gu_Disable(4)`.
 
 ### Render_SetAlphaRef (ref)
 
@@ -373,16 +373,16 @@ Original: func_089A83FC
 Original: func_089A842C
 
 - **Behaviour:**
-  1. Store `on` (u8) in `fogOn`. If non-zero `Gu_Enable?(7)`, else
-     `Gu_Disable?(7)`.
+  1. Store `on` (u8) in `fogOn`. If non-zero `Gu_Enable(7)`, else
+     `Gu_Disable(7)`.
 
 ### Render_SetClipPlanes (on)
 
 Original: func_089A8468
 
 - **Behaviour:**
-  1. Store `on` (u8) in `clipPlanesOn`. If non-zero `Gu_Enable?(8)`, else
-     `Gu_Disable?(8)`.
+  1. Store `on` (u8) in `clipPlanesOn`. If non-zero `Gu_Enable(8)`, else
+     `Gu_Disable(8)`.
 
 ### Render_SetVblankHandler (handler, endFrame)
 
@@ -440,33 +440,33 @@ Original: func_089A8548
      `Gu_DepthBuffer?(0x88000, 512)`; otherwise
      `Gu_DispBuffer?(480, 272, 0x88000, 512)` and
      `Gu_DepthBuffer?(0x110000, 512)`.
-  7. `Gu_Scissor?(0, 0, 480, 272)`; `Gu_Enable?(2)`.
+  7. `Gu_Scissor?(0, 0, 480, 272)`; `Gu_Enable(2)`.
   8. `Render_SetClipPlanes(0)`.
   9. `Gu_ClearColor?(0xFF000000)`, `Gu_ClearDepth?(0)`,
-     `Gu_ClearStencil?(0)`, `Gu_Clear?(0x17)`.
-  10. `Gu_Ambient?(0xFF808080)`, `Gu_Color?(0xFFFFFFFF)`.
+     `Gu_ClearStencil?(0)`, `Gu_Clear(0x17)`.
+  10. `Gu_Ambient?(0xFF808080)`, `Gu_Color(0xFFFFFFFF)`.
   11. `offsetX` = 0x710, `offsetY` = 0x778; `Gu_Offset?(offsetX,
       offsetY)`.
   12. `shadeModel` = 1; `Gu_ShadeModel?(1)`.
   13. `fogNear` = 0.0, `fogColour` = 0xFFFFFFFF, `depthFunc` = 7,
       `fogOn` = 0, `fogFar` = 1.0 (fog itself is not sent or switched);
       `Gu_DepthFunc?(7)`.
-  14. `depthWrite` = 1 (no mask is sent); `Gu_Enable?(1)`.
+  14. `depthWrite` = 1 (no mask is sent); `Gu_Enable(1)`.
   15. `stencilFunc` = 1, `stencilRef` = 0, `stencilMask` = 0;
       `Gu_StencilFunc?(1, 0, 0)`. `stencilFail` = `stencilZFail` =
       `stencilZPass` = 0; `Gu_StencilOp?(0, 0, 0)`.
   16. `alphaFunc` = 6, `alphaRef` = 0, `alphaMask` = 0xFF;
-      `Gu_Enable?(0)`; `Gu_Enable?(21)` (fragment colour doubling: the
+      `Gu_Enable(0)`; `Gu_Enable(21)` (fragment colour doubling: the
       final colour is doubled, for the whole game); `Gu_AlphaFunc?(6, 0,
       0xFF)`.
   17. `blendOp` = 0, `blendSrc` = 2, `blendDst` = 3, `blendFixA` =
       `blendFixB` = 0; `Gu_BlendFunc?(0, 2, 3, 0, 0)`. `blendOn` = 0;
-      `Gu_Disable?(4)`.
+      `Gu_Disable(4)`.
   18. `Camera_Init?(defaultCamera)`; `Render_SetCamera(defaultCamera, 1)`.
   19. `Gu_Finish?`, `Gu_Sync?(0, 0)`, wait for the vertical blank,
       `lastSwap` = `Gu_SwapBuffers?()`.
   20. `Gu_Start?(0, immediateLists[1], immediateListSize)`;
-      `Gu_Clear?(0x17)`; `Gu_Finish?`, `Gu_Sync?(0, 0)`, wait for the
+      `Gu_Clear(0x17)`; `Gu_Finish?`, `Gu_Sync?(0, 0)`, wait for the
       vertical blank, `lastSwap` = `Gu_SwapBuffers?()`.
   21. `Gu_Display?(1)`. Write back the data cache (nothing on PC).
   22. `Gu_Start?(1, frameLists[frameListIndex], frameListSize)`: the
@@ -834,8 +834,8 @@ Original: func_089AB448
 - **Behaviour:**
   1. For `i` = 0 to 3: if `lightSlots[i]` is set and its `enabled` is
      non-zero, call its apply method with `i` (`Light_Apply(light, i)`),
-     then `Gu_Enable?(11 + i)` and `lightOn[i]` = 1. Otherwise
-     `Gu_Disable?(11 + i)` and `lightOn[i]` = 0. The `changed` flag is not
+     then `Gu_Enable(11 + i)` and `lightOn[i]` = 1. Otherwise
+     `Gu_Disable(11 + i)` and `lightOn[i]` = 0. The `changed` flag is not
      looked at: every enabled light is sent again.
   2. `Gu_Ambient?(ambient)`; `Gu_Specular?(specularPower)`.
   3. `savedAmbientRGB` = `ambient` AND 0xFFFFFF; `savedAmbientAlpha` =
@@ -1024,7 +1024,7 @@ Original: func_089ABA84
 Original: func_089ABD24
 
 - **Behaviour:**
-  1. `Gu_SetListPosition?(Material_Emit(material, Gu_ListPosition?(),
+  1. `Gu_SetListPosition(Material_Emit(material, Gu_ListPosition(),
      0))`.
 
 ### Material_SetTexture (material, texture)
@@ -1171,7 +1171,7 @@ Original: func_089ABFD8
   0x20 mean, and what the texture effect (`effectMode`) looks like.
 - Which buttons-and-stick sample `Input_Update` really gets from the
   8-sample read (oldest or newest), and whether it matters at 60 Hz.
-- `Gu_Enable?(21)` doubles every fragment colour: confirm on the running
+- `Gu_Enable(21)` doubles every fragment colour: confirm on the running
   game that the PC renderer must do the same (textures authored at half
   brightness).
 - The depth set-up (range 0x7FFF to 0, test "greater or equal", clear
