@@ -37,8 +37,9 @@ import m2c_func  # noqa: E402
 import nonmatching  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-WORK = os.path.join(ROOT, "build", "m2c")
-AUTO = os.path.join(ROOT, "build", "nm", "auto")
+# overridable to try pipeline changes without touching the build's drafts
+WORK = os.environ.get("M2C_WORK") or os.path.join(ROOT, "build", "m2c")
+AUTO = os.environ.get("M2C_AUTO") or os.path.join(ROOT, "build", "nm", "auto")
 SNC = os.path.join(ROOT, "tools", "compilers", "pspsnc_1.2.7503.0", "pspsnc.exe")
 SNC_FLAGS = ["-O2", "-c", "-I", "include", "-I", "src", "-I", os.path.relpath(AUTO, ROOT)]
 
@@ -148,6 +149,9 @@ def signatures(drafts):
 
 IMPORTS = {}
 PROTOS = {}
+PASS_THROUGH = set()   # functions handing argument registers on to an indirect call
+# a float taken from an indirect call's integer result ($v0 instead of $f0)
+INDIRECT_FLOAT = re.compile(r"M2C_BITWISE\(f(?:32|64), (?!func_)(?:\w+|M2C_FIELD\([^;]*?\))\(")
 INT_ARGS = ["$a0", "$a1", "$a2", "$a3", "$t0", "$t1", "$t2", "$t3"]
 FLT_ARGS = [f"$f{i}" for i in range(12, 20)]
 NO_DEST = re.compile(r"^(s[bhw]|swc1|swl|swr|sv\.|svl\.|svr\.|b|j|c\.|mt(hi|lo|c1)|ctc1|mult|div|madd|msub|teq|sync|cache)")
@@ -210,13 +214,26 @@ def interface(funcs, sig):
     """What the asm needs from each function's C signature:
     {name: (int args read, float args read, returns value)}.
     Args: registers read at entry before written (including ones handed
-    straight on to a call). Return: some caller reads $v0/$f0 after the call."""
+    straight on to a call). Return: some caller reads $v0/$f0 after the call
+    ("f" when a caller reads $f0: the value is a float).
+
+    An indirect call (jalr) may read any argument register, so a register
+    that reaches one unchanged is a parameter if some caller sets it before
+    the call (a wrapper handing its arguments on to a virtual method)."""
     code = {name: insns(body) for name, body in funcs}
     returns = collections.defaultdict(bool)
+    set_by_callers = collections.defaultdict(set)
     for name, ins in code.items():
         for i, (op, ops) in enumerate(ins):
             if op != "jal" or not ops:
                 continue
+            # argument registers this caller writes just before the call
+            back = ins[max(0, i - 12):i] + ins[i + 1:i + 2]   # + delay slot
+            stop = max([k for k, (o, _) in enumerate(back[:-1])
+                        if o == "label" or o.startswith(("b", "j"))], default=-1)
+            for o, a in back[stop + 1:]:
+                if o != "label" and a and not NO_DEST.match(o):
+                    set_by_callers[ops[0]].update(r for r in regs_in(a[0]) if r in INT_ARGS + FLT_ARGS)
             window = ins[i + 2:i + 10]
             for k, (op2, ops2) in enumerate(window):
                 if op2 == "label" or op2 in ("jal", "jalr", "j"):
@@ -227,20 +244,27 @@ def interface(funcs, sig):
                     d_dest = None if NO_DEST.match(d_op) or not d_ops else d_ops[0]
                     d_src = [r for n, o in enumerate(d_ops) if not (d_dest and n == 0) for r in regs_in(o)]
                     if "$v0" in d_src or "$f0" in d_src:
-                        returns[ops[0]] = True
+                        returns[ops[0]] = "f" if "$f0" in d_src else (returns[ops[0]] or True)
                         break
                 dest = None if NO_DEST.match(op2) or not ops2 else ops2[0]
                 srcs = [r for k, o in enumerate(ops2) if not (dest and k == 0) for r in regs_in(o)]
                 if dest and "(" in dest:
                     srcs += regs_in(dest)
                 if "$v0" in srcs or "$f0" in srcs:
-                    returns[ops[0]] = True
+                    returns[ops[0]] = "f" if "$f0" in srcs else (returns[ops[0]] or True)
                     break
                 if dest in ("$v0", "$f0") or op2.startswith("b"):
                     break
     need = {}
     for name, ins in code.items():
         live = entry_live(ins, sig)
+        if any(op == "jalr" for op, _ in ins):
+            through = entry_live(ins, sig, jalr_args=True) - live
+            live |= through & set_by_callers[name]
+            # m2c guesses an indirect call's arguments from the registers set
+            # before it, and gets ones handed through from entry wrong
+            if through & (set_by_callers[name] | {"$a1", "$a2", "$a3"}):
+                PASS_THROUGH.add(name)
         ni = max([INT_ARGS.index(r) + 1 for r in live if r in INT_ARGS], default=0)
         nf = max([FLT_ARGS.index(r) + 1 for r in live if r in FLT_ARGS], default=0)
         need[name] = (ni, nf, returns[name])
@@ -251,16 +275,17 @@ CALL_CLOBBER = INT_ARGS + ["$v0", "$v1", "$t4", "$t5", "$t6", "$t7", "$t8", "$t9
     [f"$f{i}" for i in range(20)]
 
 
-def entry_live(ins, sig):
+def entry_live(ins, sig, jalr_args=False):
     """Registers live on entry: read on some path before being written
     (backward liveness over basic blocks). A call reads its callee's argument
-    registers (when the signature is known) and clobbers the caller-saved ones."""
+    registers (when the signature is known) and clobbers the caller-saved ones;
+    with jalr_args an indirect call reads every argument register."""
     def uses_defs(op, ops):
         if op in ("jal", "j") and ops:
             ni, nf = arity(sig[ops[0]]) if ops[0] in sig else (0, 0)
             return INT_ARGS[:ni] + FLT_ARGS[:nf], (CALL_CLOBBER if op == "jal" else [])
         if op == "jalr":
-            return regs_in(ops[-1]), CALL_CLOBBER
+            return regs_in(ops[-1]) + (INT_ARGS + FLT_ARGS if jalr_args else []), CALL_CLOBBER
         dest = None if NO_DEST.match(op) or not ops else ops[0]
         srcs = [r for k, o in enumerate(ops) if not (dest is not None and k == 0) for r in regs_in(o)]
         if dest is not None and "(" in dest:
@@ -354,6 +379,8 @@ def signature_ok(name, need, sig):
     hi, hf = arity(sig[name])
     if ret and re.match(r"\s*(static\s+)?void\b(?!\s*\*)", sig[name][0]):
         return "returns void but callers use the result"
+    if ret == "f" and not re.match(r"\s*(static\s+)?(f32|float)\b(?!\s*\*)", sig[name][0]):
+        return "callers read a float result"
     if hi < ni or hf < nf:
         return f"takes {hi}+{hf}f args, asm reads {ni}+{nf}f"
     return None
@@ -397,13 +424,17 @@ def prototypes(funcs, sig, need, declared):
             ret, ps = sig[name]
             if "..." in ps:
                 continue
-            ps = [plain(p) for p in ps]
+            # parameters arrive as whole registers; a narrow type would make
+            # the C truncate values the asm uses in full (a pointer typed u16)
+            ps = [{"s8": "s32", "s16": "s32", "u8": "u32", "u16": "u32"}.get(plain(p), plain(p)) for p in ps]
             ret = plain(ret) if not re.match(r"\s*(static\s+)?void\b(?!\s*\*)", ret) else "void"
         else:
             if not (ni or nf or ret_used):
                 continue
             ret, ps = "void", []
-        if ret == "void" and ret_used:
+        if ret_used == "f":
+            ret = "f32"
+        elif ret == "void" and ret_used:
             ret = "s32"
         hi, hf = arity((ret, ps))
         ps += ["s32"] * max(0, ni - hi) + ["f32"] * max(0, nf - hf)
@@ -411,7 +442,60 @@ def prototypes(funcs, sig, need, declared):
     return out
 
 
-def globals_header(header, sig):
+MEM_TYPES = {"lb": (1, "s8"), "lbu": (1, "u8"), "sb": (1, None), "lh": (2, "s16"), "lhu": (2, "u16"),
+             "sh": (2, None), "lwc1": (4, "f32"), "swc1": (4, "f32"), "lw": (4, "s32"), "sw": (4, None)}
+
+
+def global_types(funcs):
+    """{global: C type} for globals every access of which uses one width.
+
+    m2c declares globals it can't type as M2C_UNK (s32), and indexes them
+    with plain pointer arithmetic: `*(&D_x + i * 2)` then loads 4 bytes where
+    the game loads a halfword (lh) or a byte. The asm shows the width: follow
+    each global's address (lui/addiu %lo, plus added offsets) to the loads
+    and stores that use it, within straight-line code."""
+    seen = collections.defaultdict(set)
+    for _, body in funcs:
+        addr = {}
+        for op, a in insns(body):
+            if op == "label" or op in ("jal", "jalr"):
+                addr = {}
+                continue
+            m = re.search(r"%lo\((D_[0-9A-F]{8})\)", ",".join(a))
+            if op in MEM_TYPES and len(a) == 2:
+                base = regs_in(a[1])
+                g = m.group(1) if m else (addr.get(base[0]) if base else None)
+                if g:
+                    seen[g].add(MEM_TYPES[op])
+                if not op.startswith("s"):
+                    addr.pop(a[0], None)
+                continue
+            dest = None if NO_DEST.match(op) or not a else a[0]
+            if dest is None:
+                continue
+            if op == "addiu" and m:
+                addr[dest] = m.group(1)
+            elif op in ("addu", "addiu", "or") and any(addr.get(r) for r in regs_in(",".join(a[1:]))):
+                gs = {addr[r] for r in regs_in(",".join(a[1:])) if r in addr}
+                if len(gs) == 1 and not (op == "or" and "$zero" not in a[1:]):
+                    addr[dest] = gs.pop()
+                else:
+                    addr.pop(dest, None)
+            else:
+                addr.pop(dest, None)
+    out = {}
+    for g, uses in seen.items():
+        widths = {w for w, _ in uses}
+        kinds = {t for _, t in uses if t}
+        if len(widths) != 1 or len(kinds) > 1:
+            continue
+        t = kinds.pop() if kinds else {1: "s8", 2: "s16", 4: "s32"}[widths.pop()]
+        if t != "s32":
+            out[g] = t
+    return out
+
+
+def globals_header(header, sig, gtypes=None):
     """m2c's declarations, with function prototypes taken from the definitions.
 
     Functions m2c could not draft keep its guess; without float parameters
@@ -422,6 +506,9 @@ def globals_header(header, sig):
     for line in (l.strip() for l in header.splitlines()):
         m = PROTO_RE.match(line)
         if not m or (line.startswith("extern ") and "(" not in line):
+            g = re.match(r"extern M2C_UNK (D_[0-9A-F]{8});$", line)
+            if g and gtypes and g.group(1) in gtypes:
+                line = f"extern {gtypes[g.group(1)]} {g.group(1)};"
             out.append(line)
             continue
         ret, name, params = m.group(1), m.group(2), m.group(3)
@@ -500,6 +587,21 @@ def frame_size(body):
     return int(m.group(1), 0) if m else 0
 
 
+SPIN_RE = re.compile(r"(do \{\s*\} while \()([^;]*)(\);)|(while \()([^{;]*)(\) \{\s*\})")
+
+
+def volatile_spins(src):
+    """Globals in the condition of an empty loop are written by another
+    thread: read them as volatile, or the compiler reads them only once and
+    the loop never ends."""
+    def fix(m):
+        g = [x for x in m.groups()]
+        i = 0 if g[0] else 3
+        cond = re.sub(r"\b(D_[0-9A-F]{8})\b", r"M2C_VOLATILE(\1)", g[i + 1])
+        return g[i] + cond + g[i + 2]
+    return SPIN_RE.sub(fix, src)
+
+
 def transform(src, frame):
     """None if the draft is unusable, else the source with stack variables
     mapped onto an aligned copy of the original frame."""
@@ -507,6 +609,7 @@ def transform(src, frame):
         return None
     if ABS_ADDR.search(src):
         return None   # an in-module address m2c printed as a number
+    src = volatile_spins(src)
     decls = list(SPVAR_RE.finditer(src))
     if not decls:
         return src
@@ -627,7 +730,7 @@ def main(argv):
     need = interface(funcs, sig)
     in_src = src_functions()
     os.makedirs(AUTO, exist_ok=True)
-    hdr = "#ifndef M2C_GLOBALS_H\n#define M2C_GLOBALS_H\n" + globals_header(header, sig) + "\n#endif\n"
+    hdr = "#ifndef M2C_GLOBALS_H\n#define M2C_GLOBALS_H\n" + globals_header(header, sig, global_types(funcs)) + "\n#endif\n"
     with open(os.path.join(AUTO, "m2c_globals.h"), "w", encoding="utf-8", newline="\n") as f:
         f.write(hdr)
     # part of every draft's text, so a header change recompiles everything
@@ -648,6 +751,10 @@ def main(argv):
             reason = "m2c failed"
         elif falls_through(asm_of[name]):
             reason = "falls through"
+        elif name in PASS_THROUGH:
+            reason = "passes arguments to an indirect call"   # m2c can't see them
+        elif INDIRECT_FLOAT.search(drafts[name]):
+            reason = "float from an indirect call"
         elif signature_ok(name, need[name], sig):
             reason = "wrong signature"
             print(f"  {name}: {signature_ok(name, need[name], sig)}", file=sig_log)
