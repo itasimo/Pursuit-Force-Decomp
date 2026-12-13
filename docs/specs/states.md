@@ -288,7 +288,7 @@ Original: func_088F5FBC
      `Gfx_EnableTexturing()`, `Lighting_Enable(1)`, `Landscape_Draw?()`,
      `Effects_DrawA?()`, `Vehicles_Draw?()`, `Characters_Draw?()`,
      `Objects_Draw?()`, `Effects_DrawB?()` (empty),
-     `Characters_DrawB?()`, `Weapons_Draw?()`, `Effects_DrawC?()` (empty),
+     `Characters_DrawB?()`, `Weapons_Draw?()`, `Empty_052()` (empty),
      `Vehicles_DrawC?()`, `Ghost_Draw?()`, `Characters_DrawC?()`,
      `Sound3D_Draw?()`, `Vehicles_DrawB?()`, `ShadowVolumes_Flush()`,
      `Environment_Draw?()` (empty), `Players_Draw?()`,
@@ -385,15 +385,15 @@ Original: func_088F6AA4
      `Frame_Start()`, `Frame_Present()`.
   4. `Sound_Flush()`.
   5. `MissionHandler_Unload?()`, `Results_Unload?()`,
-     `GameMode_UnloadA?()`, `Ghost_Unload?()` (empty),
-     `Environment_Unload?()` (empty), `Effects_Unload?()`,
+     `GameMode_UnloadA?()`, `Empty_085()` (empty),
+     `Empty_093()` (empty), `Effects_Unload?()`,
      `Scene_Destroy?()`, `Cutscene_Unload?()`, `AttackPatterns_Unload?()`,
      `Objects_Unload?()`, `Vehicles_Unload?()`, `Characters_Unload?()`,
      `Misc_Unload?()`, `Weapons_UnloadB?()`, `AI_Unload?()`,
      `Surfaces_Unload()`, `Weapons_Unload?()`, `Player_Unload?()`,
      `AI_UnloadA?()`, `AI_UnloadB?()`, `Meter_Nothing()` (empty),
-     `Players_Unload?()`, `Zones_Idle()` (empty), `Landscape_UnloadA?()`
-     (empty), `Hud_Unload?()`, `Sound3D_Unload?()` (empty),
+     `Players_Unload?()`, `Zones_Idle()` (empty), `Empty_058()`
+     (empty), `Hud_Unload?()`, `Empty_115()` (empty),
      `GameMenus_Create?()`, `GameMode_UnloadB?()`, `GameMode_Unload?()`.
 
 ### LevelUnload_LateUpdate (state)
