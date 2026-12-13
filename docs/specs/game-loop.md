@@ -80,17 +80,22 @@ game behaviour.
 
 Original: func_08845F90
 
-```
-Sys_EarlyInit?()
-Platform_EnableVectorUnit(current thread)             (PSP only; the PC has nothing to do)
-Debug_Print(line 1) … Debug_Print(line 10)            [exact: order]
-return Game_Run(argumentCount, arguments)
-```
+- **Description:** the game's main function: early set-up, the build
+  banner, then the whole run.
+- **Inputs:** the argument count and list.
+- **Output:** the result of `Game_Run` (always 0).
+- **Behaviour:** **[exact]** order:
+  1. Call `Sys_EarlyInit?`.
+  2. Allow the current thread to use the PSP's vector unit (PSP only; the
+     PC engine does nothing here).
+  3. Print the ten banner lines below to the debug output, one print per
+     line, in order.
+  4. Call `Game_Run` with the arguments and return its result.
 
 The ten lines, exactly as printed (each ends with a line break; the first
 also starts with one and the last has an extra one):
 
-```
+```text
 
 *****************************************
 *** Title        : Pursuit Force
@@ -112,120 +117,106 @@ number 14. The output goes to the debug console only; the engine may log it.
 
 Original: func_08845E08
 
-```
-Sys_Init?()
-Args_Init?(argumentCount, arguments)
-Startup_FillRecord?(local record)
-context = StaticData_Context?()
-staticData = Bundle_Open("Data\StaticData.stf", context)     (kept for the whole run)
-Startup_A?()
-Startup_B?()
-Startup_C?()
-Startup_D?()
-Channel_Init?(0)
-Channel_Init?(1)
-Channel_Init?(2)
-Channel_Init?(3)
-Channel_Init?(4)
-Startup_E?()
-Startup_F?()
-Startup_G?()
-StateMachine_Init(S0 Boot, S4)
-gameStartedFlag? = 1
-GameData_Load("Data\GameData.inp")
-Missions_Load("Data\Missions.inp")
-Race_Load("Data\Race.inp")
-Frame_Prepare?(0, 0)
-Frame_Begin?(0)
-while StateMachine_StepFrame() != 0:
-    Platform_RunCallbacks()                                   (PSP: power and exit events)
-Frame_Prepare?(0, 0)
-Shutdown_A?()
-Shutdown_B?()
-Shutdown_C?()
-Shutdown_D?()
-Shutdown_E?()
-Shutdown_F?()
-Bundle_Close(staticData)
-Shutdown_G?()
-return 0
-```
+- **Description:** starts every subsystem, runs the frame loop until the
+  state machine ends, then shuts everything down.
+- **Inputs:** the argument count and list.
+- **Output:** always 0.
+- **Reads / changes:** keeps a handle to the static data bundle for the
+  whole run; sets the "game started" flag.
+- **Behaviour:** every step, in exactly this order **[exact]**:
+  1. Call `Sys_Init?`.
+  2. Call `Args_Init?` with the argument count and list.
+  3. Call `Startup_FillRecord?` with a small local record.
+  4. Get a context from `StaticData_Context?` and open the bundle
+     `Data\StaticData.stf` with it (`Bundle_Open`, file system page). Keep
+     the handle until step 20.
+  5. Call `Startup_A?`, `Startup_B?`, `Startup_C?`, `Startup_D?`.
+  6. Call `Channel_Init?` five times, with 0, 1, 2, 3 and 4.
+  7. Call `Startup_E?`, `Startup_F?`, `Startup_G?`.
+  8. Start the state machine (`StateMachine_Init`) with Boot (S0) as the
+     first state and S4 as the return state.
+  9. Set the "game started" flag to 1.
+  10. Load `Data\GameData.inp`, then `Data\Missions.inp`, then
+      `Data\Race.inp`.
+  11. Call `Frame_Prepare?` with (0, 0), then `Frame_Begin?` with 0.
+  12. Run frames: call `StateMachine_StepFrame`; while it returns non-zero,
+      let the platform process its events (on the PSP: power and exit
+      callbacks) and call it again.
+  13. Call `Frame_Prepare?` with (0, 0) again.
+  14. Call `Shutdown_A?` to `Shutdown_F?`, in that order.
+  15. Close the static data bundle (`Bundle_Close`).
+  16. Call `Shutdown_G?`.
+  17. Return 0.
 
-**[exact]**: every call, in this order. Paths are written with
-backslashes, as in the original; the file system page says how they map.
+Paths are written with backslashes, as in the original; the file system
+page says how they map.
 
 ### StateMachine_Init (first, returnTo)
 
 Original: func_088F5828
 
-```
-StateMachine_SetCurrent(first)
-StateMachine_SetPending(first)
-returnState = returnTo
-```
+- **Description:** sets the starting state and the return state.
+- **Inputs:** `first` and `returnTo`, two states.
+- **Reads / changes:** writes `current`, `pending`, `returnState`.
+- **Behaviour:**
+  1. Make `first` the current state (`StateMachine_SetCurrent`).
+  2. Make `first` the pending state (`StateMachine_SetPending`).
+  3. Set `returnState` to `returnTo`.
 
-Because `current` and `pending` start out equal, `first.Enter()` is never
-called. Boot's Enter is the empty default, so nothing is lost.
+Because `current` and `pending` start out equal, the first state's Enter is
+never called. Boot's Enter is the empty default, so nothing is lost.
 
 ### StateMachine_StepFrame () -> 1 to keep running, 0 to end
 
 Original: func_088F5868
 
-```
-current.busy = 1
-current.Update()
-current.Draw()
-current.LateUpdate()
-current.busy = 0
-i = 0
-while i < current.extraTicks:                            [quirk Q-005] (signed)
-    current.Update()
-    current.LateUpdate()
-    i = i + 1
-if pending != current or restartFlag != 0:
-    restartFlag = 0
-    current.Exit()
-    previous = current
-    current = pending
-    if current is none: return 0
-    current.Enter()
-return 1
-```
+- **Description:** runs one frame of the current state and, at the end of
+  the frame, switches state if a switch was requested.
+- **Output:** 0 when the game should end, else 1.
+- **Reads / changes:** `current`, `pending`, `previous`, `restartFlag`, and
+  the current state's `busy` field.
+- **Behaviour:** **[exact]** the whole procedure, in this order:
+  1. Set the current state's `busy` to 1.
+  2. Call the current state's Update, then its Draw, then its LateUpdate.
+  3. Set the current state's `busy` to 0.
+  4. Run the extra ticks: with a counter starting at 0, while the counter is
+     less than the current state's `extraTicks` (a signed comparison, read
+     again on every pass), call Update and then LateUpdate, and add 1 to the
+     counter. **[quirk Q-005]**
+  5. If `pending` differs from `current`, or `restartFlag` is non-zero:
+     1. Clear `restartFlag`.
+     2. Call the current state's Exit.
+     3. Set `previous` to `current`, then `current` to `pending`.
+     4. If `current` is now none, return 0.
+     5. Call the new current state's Enter.
+  6. Return 1.
 
-**[exact]**: the whole procedure. Every use of `current` reads the global
-again, so a method that changes `current` directly changes which state the
-following calls go to. `extraTicks` is read again for every pass of the
-loop. The switch happens at the end of the frame: a state that sets
-`pending` in Update still gets its Draw and LateUpdate that frame.
+Every use of "the current state" above reads `current` again, so a method
+that changes `current` directly changes which state the following calls go
+to. A state that requests a switch during Update still gets its Draw and
+LateUpdate that frame.
 
 ### StateMachine_SetCurrent (state)
 
 Original: func_088F59EC
 
-```
-current = state
-```
+- **Behaviour:** set `current` to `state`.
 
 ### StateMachine_SetPending (state)
 
 Original: func_088F59F8
 
-```
-pending = state
-```
+- **Behaviour:** set `pending` to `state`. This is how states request a
+  switch.
 
 ### States_Construct ()
 
 Original: func_088F5A04
 
-Runs before the program starts (a static constructor). For each of the 12
-states, in the order of the table above:
-
-```
-state.busy = 1
-state.extraTicks = 0
-state.methods = that state's method table
-```
+- **Description:** prepares the 12 state objects. Runs before the program
+  starts (a static constructor).
+- **Behaviour:** for each state, in the order of the state table: set `busy`
+  to 1, `extraTicks` to 0, and its method table to that state's methods.
 
 ### State_DefaultEnter, State_DefaultUpdate, State_DefaultDraw, State_DefaultExit, State_DefaultLateUpdate
 
@@ -235,68 +226,60 @@ Original: func_089CD194
 Original: func_089CD19C
 Original: func_089CD1A4
 
-Five separate functions, each doing nothing.
+- **Behaviour:** five separate functions, each doing nothing.
 
 ### Boot_LateUpdate ()
 
 Original: func_088F5B5C
 
-```
-StateMachine_SetPending(S9 FrontendStart)
-```
+- **Behaviour:** request a switch to S9 (FrontendStart) with
+  `StateMachine_SetPending`.
 
 ### S1_Update, S1_Draw
 
 Original: func_088F5B7C
 Original: func_088F5B84
 
-Each does nothing.
+- **Behaviour:** each does nothing.
 
 ### S1_LateUpdate ()
 
 Original: func_088F5B8C
 
-```
-StateMachine_SetPending(S5)
-```
+- **Behaviour:** request a switch to S5 with `StateMachine_SetPending`.
 
 ### S1_Enter ()
 
 Original: func_088F5BAC
 
-```
-Gfx_SetupVramLayout?()
-job = Loader_GetPending?()
-if job exists: Loader_Run?(job)
-Gfx_SetDisplayParameter?(globalSettings?.field at 0x340)
-returnState = S4
-Level_Begin?(S4)
-levelPhase? = 0
-levelFlag? = 1
-Audio_Phase?(1)
-Audio_PhaseNext?()
-Audio_WaitReady?()
-Gfx_AfterSetup?()
-```
+- **Description:** prepares the game for a level when S1 starts.
+- **Behaviour:** **[exact]** order:
+  1. Call `Gfx_SetupVramLayout?`.
+  2. Ask `Loader_GetPending?` for a pending loader job; if there is one,
+     run it with `Loader_Run?`.
+  3. Call `Gfx_SetDisplayParameter?` with the value at offset 0x340 of the
+     global settings record (`globalSettings?`).
+  4. Set `returnState` to S4.
+  5. Call `Level_Begin?` with S4.
+  6. Set `levelPhase?` to 0 and `levelFlag?` (a byte) to 1.
+  7. Call `Audio_Phase?` with 1, then `Audio_PhaseNext?`, then
+     `Audio_WaitReady?`, then `Gfx_AfterSetup?`.
 
-**[exact]**: order. The provisional names follow what each call visibly
-touches (video memory addresses, a loader job, audio); their own entries
-settle them.
+The provisional names follow what each call visibly touches; their own
+entries settle them.
 
 ### S9_Update, S9_Draw
 
 Original: func_08968878
 Original: func_08968880
 
-Each does nothing.
+- **Behaviour:** each does nothing.
 
 ### S9_LateUpdate ()
 
 Original: func_08968888
 
-```
-StateMachine_SetPending(S10)
-```
+- **Behaviour:** request a switch to S10 with `StateMachine_SetPending`.
 
 `S9_Enter` is specified on the frontend page.
 

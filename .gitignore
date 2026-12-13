@@ -34,3 +34,6 @@ __pycache__/
 .idea/
 .DS_Store
 Thumbs.db
+
+# Research-side pseudo-code: never published, never given to implementers
+research/

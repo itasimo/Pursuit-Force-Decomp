@@ -56,113 +56,142 @@ A level object is an element of the level's object array, 0xA0 bytes each
 
 Original: func_08800000
 
-```
-zone.objects = none
-zone.objectCount = 0
-```
+- **Description:** empties a zone's object list.
+- **Inputs:** `zone`, a zone record.
+- **Output:** none.
+- **Reads / changes:** writes `zone.objects` and `zone.objectCount`.
+- **Behaviour:**
+  1. Set `zone.objects` to none (null).
+  2. Set `zone.objectCount` to 0.
 
 ### Zone_Activate (zone)
 
 Original: func_0880000C
 
-```
-zone.active = 1
-for i = 0 .. zone.objectCount - 1:                       [exact: index order]
-    object = zone.objects[i]
-    if object.IsOn() == 0:                               (object method, slot 0x10)
-        object.SetState(1)                               (object method, slot 0x08)
-```
+- **Description:** marks a zone active and switches on each of its objects
+  that is currently off.
+- **Inputs:** `zone`, a zone record.
+- **Output:** none.
+- **Reads / changes:** writes `zone.active`; reads `zone.objects` and
+  `zone.objectCount`; calls two methods on each object.
+- **Behaviour:**
+  1. Set `zone.active` to 1.
+  2. Go through the object list by index, from 0 upwards, while the index is
+     below `zone.objectCount` (an unsigned comparison). **[exact]** The count
+     is read again before every pass, so a change made by a method call
+     during the loop takes effect.
+  3. For each object, call its `IsOn` method (object method slot 0x10). If
+     it returns 0, call its `SetState` method (slot 0x08) with 1. If it
+     returns anything else, do nothing for that object.
 
 `IsOn` and `SetState` are virtual methods of each object kind (object page).
-`zone.objectCount` is read again before every pass, so a change made by a
-method call during the loop takes effect.
 
 ### Zone_Deactivate (zone)
 
 Original: func_088000C0
 
-```
-zone.active = 0
-for i = 0 .. zone.objectCount - 1:                       [exact: index order]
-    zone.objects[i].SetState(0)                          [quirk Q-004]
-```
+- **Description:** marks a zone inactive and tells every one of its objects
+  to switch off.
+- **Inputs:** `zone`, a zone record.
+- **Output:** none.
+- **Reads / changes:** writes `zone.active`; reads `zone.objects` and
+  `zone.objectCount`.
+- **Behaviour:**
+  1. Set `zone.active` to 0.
+  2. Go through the object list by index as in `Zone_Activate`, step 2.
+  3. For each object, call its `SetState` method with 0, without first
+     checking whether it is on. **[quirk Q-004]**
 
-### Zone_Contains (zone, position, queryMask) -> 0/1
+### Zone_Contains (zone, position, queryMask) -> 0 or 1
 
 Original: func_08800144
 
-```
-if zone.disabled != 0: return 0
-if zone.mask != 0 and (zone.mask AND queryMask) == 0: return 0
-if zone.followEntity >= 0:                               (signed comparison)
-    p = Entity_GetPosition(zone.followEntity)            [quirk Q-003]
-    d = Vec_Sub(p, zone.centre)
-else:
-    d = Vec_Sub(position, zone.centre)
-return 1 if Vec_LengthSq(d) <= zone.radiusSq else 0      [exact: <= on floats]
-```
-
-`Vec_Sub` and `Vec_LengthSq` are the vector helpers (math page), which
-define precision and the number of components.
+- **Description:** tells whether a point is inside a zone, for a query that
+  carries a mask of bits.
+- **Inputs:** `zone`, a zone record; `position`, a world position (a vector
+  of 4 floats); `queryMask`, a u32.
+- **Output:** 1 if inside, else 0.
+- **Reads / changes:** reads the zone's fields and, for a followed zone, the
+  entity's position. Changes nothing.
+- **Behaviour:**
+  1. If `zone.disabled` is non-zero, the result is 0.
+  2. If `zone.mask` is non-zero and has no bit in common with `queryMask`,
+     the result is 0.
+  3. Choose the point to measure from. If `zone.followEntity` is 0 or more
+     (a signed comparison, so −1 means "none"), take the position of that
+     entity (`Entity_GetPosition`), ignoring `position`. **[quirk Q-003]**
+     Otherwise take `position`.
+  4. Compute the difference between that point and `zone.centre` with the
+     vector subtraction helper, and its squared length with the squared
+     length helper (math page; they fix the precision and the number of
+     components).
+  5. The result is 1 if the squared length is less than **or equal to**
+     `zone.radiusSq` **[exact]**, else 0.
 
 ### Zones_Reset ()
 
 Original: func_08800200
 
-```
-zoneTable = none
-zoneCount = 0
-zoneAux = 0
-```
+- **Description:** forgets any loaded zones.
+- **Inputs / output:** none.
+- **Reads / changes:** writes `zoneTable`, `zoneCount`, `zoneAux`.
+- **Behaviour:**
+  1. Set `zoneTable` to none, `zoneCount` to 0 and `zoneAux` to 0.
 
 ### Zones_Idle ()
 
 Original: func_0880021C
 
-Does nothing. It exists as a function and is called (see its callers); the
-engine keeps an empty function so the calling code mirrors the original.
+- **Description:** does nothing.
+- **Behaviour:** none. It exists in the original and is called, so the
+  engine keeps an empty function where the callers expect it.
 
 ### Zones_Load (level)
 
 Original: func_08800224
 
-```
-chunk = Level_FindChunk(level, 0x22)
-if chunk exists and chunk.version != 1: chunk = none
-if chunk is none: return                                 [quirk Q-002]
-base = level data start + chunk.offset
-zoneCount = u32 at base + 0x00
-zoneTable = the records at base + 0x10
-for i = 0 .. zoneCount - 1:                              [exact: order]
-    zone = zoneTable[i]
-    refs = base + zone.objects                           (file offset → address)
-    zone.objects = refs
-    for j = 0 .. zone.objectCount - 1:
-        r = refs[j]
-        if bit 31 of r is set:
-            refs[j] = Entity_Get(r AND 0x7FFFFFFF)
-        else:
-            refs[j] = address of level object (r AND 0x7FFFFFFF)
-```
+- **Description:** finds the level's zone chunk and prepares its zones for
+  use, turning the file's offsets and references into direct references.
+- **Inputs:** `level`, the loaded level.
+- **Output:** none.
+- **Reads / changes:** reads the level's chunk directory; writes `zoneTable`
+  and `zoneCount`; rewrites each zone's `objects` field and each object
+  reference in the chunk data.
+- **Behaviour:**
+  1. Look up the chunk of type 0x22 (`Level_FindChunk`, level page).
+  2. If there is no such chunk, or its version is not 1, stop here without
+     changing anything else. **[quirk Q-002]**
+  3. The chunk data starts at the level data plus the chunk's offset. Set
+     `zoneCount` to the u32 at its start and `zoneTable` to the records that
+     begin 0x10 bytes in.
+  4. For each zone, in table order **[exact]**:
+     1. The zone's `objects` field holds an offset from the chunk data
+        start. Replace it with the location it points to (the start of
+        that zone's reference list).
+     2. For each of the zone's `objectCount` references, in order: if bit 31
+        is set, replace the reference with the entity whose number is in the
+        lower 31 bits (`Entity_Get`); otherwise, replace it with the level
+        object whose index is in the lower 31 bits (the level's object
+        array, 0xA0 bytes per object).
 
-The original converts the data in place (offsets and references become
-addresses), so loading the same chunk twice would corrupt it. The engine may
-keep resolved data separately, as long as the results seen by every other
-function are the same.
+The original rewrites the data in place, so loading the same chunk twice
+would corrupt it. The engine may keep the resolved references separately, as
+long as every other function sees the same results.
 
 ### Zones_Unload ()
 
 Original: func_088003A4
 
-```
-if zoneCount == 0: return
-for i = 0 .. zoneCount - 1:
-    Zone_ClearObjects(zoneTable[i])
-zoneCount = 0
-```
-
-`zoneTable` itself is left pointing at the old records (they belong to the
-level data). Only `zoneCount` says the table is empty.
+- **Description:** empties every zone's object list and marks the table
+  empty.
+- **Inputs / output:** none.
+- **Reads / changes:** reads `zoneTable`; writes each zone's list fields and
+  `zoneCount`.
+- **Behaviour:**
+  1. If `zoneCount` is 0, stop.
+  2. Otherwise, for each zone from first to last, call `Zone_ClearObjects`.
+  3. Set `zoneCount` to 0. `zoneTable` keeps pointing at the old records (they
+     belong to the level data); only `zoneCount` says the table is empty.
 
 ## Quirks
 
