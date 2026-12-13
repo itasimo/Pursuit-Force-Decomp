@@ -44,5 +44,62 @@ Entry format:
 | Q-023 | [files.md](files.md#quirks) | printf: e-style rounding carry keeps an extra digit (`%.1e` of 9.96 → `1.00e+01`); rounding is half-up (`%.0f` of 2.5 → `3`). | yes |
 | Q-024 | [files.md](files.md#quirks) | printf to a string stream stops when full; the returned count is not the full length. | yes |
 | Q-025 | [files.md](files.md#quirks) | Integer-to-text in a non-decimal base prints `-` plus the unsigned digits for negatives (not reachable from printf). | yes |
+| Q-100 | [startup.md](startup.md#quirks) | A missing font is used anyway. | yes |
+| Q-101 | [startup.md](startup.md#quirks) | The fade-hold frame counter. | yes |
+| Q-102 | [startup.md](startup.md#quirks) | Arrow with a bad direction. | yes |
+| Q-103 | [startup.md](startup.md#quirks) | Splash without its texture. | yes |
+| Q-104 | [startup.md](startup.md#quirks) | Action index = action + player. | yes |
+| Q-105 | [startup.md](startup.md#quirks) | The callout table fill spills over. | yes |
+| Q-106 | [startup.md](startup.md#quirks) | Text tables are not checked. | yes |
+| Q-107 | [startup.md](startup.md#quirks) | 8-byte prefix buffer. | yes |
+| Q-108 | [startup.md](startup.md#quirks) | Adding an event fast-forwards queued messages. | yes |
+| Q-109 | [startup.md](startup.md#quirks) | In-place relocation of bundle files. | yes |
+| Q-110 | [startup.md](startup.md#quirks) | UI textures are forgotten, not freed. | yes |
+| Q-111 | [startup.md](startup.md#quirks) | Attached effect with a bad index. | yes |
+| Q-112 | [startup.md](startup.md#quirks) | Triangle also means "back". | yes |
+| Q-200 | [game-data.md](game-data.md#quirks) | (`LightSets_Load`). | yes |
+| Q-202 | [game-data.md](game-data.md#quirks) | (`TrafficLight_Advance`). | yes |
+| Q-203 | [game-data.md](game-data.md#quirks) | (`GameData_Load`, `Missions_Load`, `Race_Load`,
+  `Results_Load`). | yes |
+| Q-204 | [game-data.md](game-data.md#quirks) | (`GameData_Load`). | yes |
+| Q-205 | [game-data.md](game-data.md#quirks) | (`Mission_IndexOfAreaNumber`). | yes |
+| Q-207 | [game-data.md](game-data.md#quirks) | (`Results_Load`, `Results_Grade`). | yes |
+| Q-208 | [game-data.md](game-data.md#quirks) | (`MemoryCard_StartSave`). | yes |
+| Q-209 | [game-data.md](game-data.md#quirks) | (`Text_ToUtf8`). | yes |
+| Q-210 | [game-data.md](game-data.md#quirks) | (`Session_Init`). | yes |
+| Q-212 | [game-data.md](game-data.md#quirks) | (`MemoryCard_Shutdown`). | yes |
+| Q-300 | [system.md](system.md#quirks) | Read queue keeps stale copies. | yes |
+| Q-301 | [system.md](system.md#quirks) | Callbacks read from the moving queue. | yes |
+| Q-302 | [system.md](system.md#quirks) | A retried read reports "idle". | yes |
+| Q-303 | [system.md](system.md#quirks) | Short names. | yes |
+| Q-304 | [system.md](system.md#quirks) | Heap bookkeeping. | yes |
+| Q-305 | [system.md](system.md#quirks) | Unknown input ids. | yes |
+| Q-306 | [system.md](system.md#quirks) | No stick dead zone. | yes |
+| Q-307 | [system.md](system.md#quirks) | Saved materials keep a raw pointer. | yes |
+| Q-308 | [system.md](system.md#quirks) | Texture effect rate ignored. | yes |
+| Q-309 | [system.md](system.md#quirks) | No camera. | yes |
+| Q-310 | [system.md](system.md#quirks) | Tagged texture left in place. | yes |
+| Q-311 | [system.md](system.md#quirks) | Fixed screen size. | yes |
+| Q-312 | [system.md](system.md#quirks) | Device modes not checked. | yes |
+| Q-400 | [states.md](states.md#quirks) | The `busy` byte decides the frame's begin and end. | yes |
+| Q-401 | [states.md](states.md#quirks) | One surface copies another's friction. | yes |
+| Q-402 | [states.md](states.md#quirks) | The surface tree is never freed. | yes |
+| Q-403 | [states.md](states.md#quirks) | The rank unlock tree is never freed. | yes |
+| Q-404 | [states.md](states.md#quirks) | Empty movie names match. | yes |
+| Q-405 | [states.md](states.md#quirks) | Items past the gallery are dropped silently. | yes |
+| Q-406 | [states.md](states.md#quirks) | The freed unlock list is still pointed to. | yes |
+| Q-407 | [states.md](states.md#quirks) | Cases 5 and above show text string 0. | yes |
+| Q-408 | [states.md](states.md#quirks) | Missing loading picture leaves texture coordinates unset. | yes |
+| Q-409 | [states.md](states.md#quirks) | The result screen keeps the console awake. | no (PSP only) |
+| Q-500 | [platform.md](platform.md#quirks) | Volatile allocation ignores the block's end. | yes |
+| Q-501 | [platform.md](platform.md#quirks) | A full volatile table loses an entry. | yes |
+| Q-502 | [platform.md](platform.md#quirks) | Swizzle limits. | yes |
+| Q-503 | [platform.md](platform.md#quirks) | Non-power-of-two sizes. | yes |
+| Q-504 | [platform.md](platform.md#quirks) | Colour-mapped TGA assumptions. | yes |
+| Q-505 | [platform.md](platform.md#quirks) | TGA depth. | yes |
+| Q-506 | [platform.md](platform.md#quirks) | VRAM pool sizes. | yes |
+| Q-507 | [platform.md](platform.md#quirks) | Screen copies overwrite the texture pool. | yes |
+| Q-508 | [platform.md](platform.md#quirks) | Timer precision. | yes |
+| Q-509 | [platform.md](platform.md#quirks) | Vertex format edge cases. | yes |
 
 New entries are added as the behaviour specs are written.

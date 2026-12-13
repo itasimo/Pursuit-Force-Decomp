@@ -14,7 +14,7 @@ provisional until its own entry is written.
 | 0x00 | u8 | busy | 1 while the frame methods run |
 | 0x04 | s32 | extraTicks | extra logic ticks per frame |
 | 0x08 | pointer | methods | the state's method table |
-| 0x0C | – | | unused |
+| 0x0C | u8 | flag | used by S3 (Paused) only; see [states.md](states.md) |
 
 Method table slots (the original uses its compiler's C++ method-table
 layout, where each slot holds an adjustment for `this` and a function):
@@ -44,23 +44,23 @@ Constructed before the program starts (`States_Construct`), in this order:
 | # | Name | Enter | Update | Draw | Exit | LateUpdate |
 |---|------|-------|--------|------|------|------------|
 | S0 | Boot | default | default | default | default | Boot_LateUpdate |
-| S1 | LevelSetup? | S1_Enter | S1_Update | S1_Draw | default | S1_LateUpdate |
-| S2 | | own | own | own | default | own |
-| S3 | | own | own | own | own (empty) | own |
-| S4 | | default | own | default | default | own |
-| S5 | InMission? | own | own | own | own (empty) | own |
-| S6 | | own | own | own | own | own (empty) |
-| S7 | | own | own | own | own (empty) | own |
-| S8 | MissionResult? | own | own | own | own (empty) | own (empty) |
+| S1 | LevelSetup | S1_Enter | S1_Update | S1_Draw | default | S1_LateUpdate |
+| S2 | InGame | own | own | own | default | own |
+| S3 | Paused | own | own | own | own (empty) | own |
+| S4 | LevelUnload | default | own | default | default | own |
+| S5 | LevelStart | own | own | own | own (empty) | own |
+| S6 | SaveDialog? | own | own | own | own | own (empty) |
+| S7 | MissionMessage? | own | own | own | own (empty) | own |
+| S8 | MissionResult | own | own | own | own (empty) | own (empty) |
 | S9 | FrontendStart | S9_Enter | S9_Update | S9_Draw | default | S9_LateUpdate |
-| S10 | Frontend? | default | own | own | default | default |
+| S10 | Frontend | default | own | own | default | default |
 | S11 | FrontendEnd | default | own | default | default | default |
 
 "default" is one of the shared empty methods (`State_Default*`); "own" has
-an entry on the state's page (to be written). Names with `?` are guesses
-from the messages and files each state uses: S1 creates the level's object
-handlers, S5 uses the mission handler and music streams, S8 plays the win or
-lose music, S9 prints "Begin frontend" and S11 "End frontend".
+an entry on [states.md](states.md). Names with `?` are less certain (see
+the open questions there): S6 pauses audio and draws nothing while the PSP
+system dialog shows, and S7 shows the mission handler's message over the
+frozen world.
 
 ## Functions
 
@@ -124,28 +124,29 @@ Original: func_08845E08
 - **Reads / changes:** keeps a handle to the static data bundle for the
   whole run; sets the "game started" flag.
 - **Behaviour:** every step, in exactly this order **[exact]**:
-  1. Call `Sys_Init?`.
-  2. Call `Args_Init?` with the argument count and list.
-  3. Call `Startup_FillRecord?` with a small local record.
-  4. Get a context from `StaticData_Context?` and open the bundle
+  1. Call `System_Init`.
+  2. Call `Sys_Startup` with the argument count and list (it ignores them).
+  3. Call `Splash_Show` with a small local record (it ignores it).
+  4. Get a context from `Archive_GetMain` and open the bundle
      `Data\StaticData.stf` with it (`Bundle_Open`, file system page). Keep
-     the handle until step 20.
-  5. Call `Startup_A?`, `Startup_B?`, `Startup_C?`, `Startup_D?`.
-  6. Call `Channel_Init?` five times, with 0, 1, 2, 3 and 4.
-  7. Call `Startup_E?`, `Startup_F?`, `Startup_G?`.
+     the handle until step 15.
+  5. Call `SharedData_Load`, `Session_Init`, `Controls_Init`, `Input_Reset`.
+  6. Call `Font_Load` five times, with 0, 1, 2, 3 and 4.
+  7. Call `Ui_Init`, `MemoryCard_Init`, `GameSettings_SetDefaults`.
   8. Start the state machine (`StateMachine_Init`) with Boot (S0) as the
      first state and S4 as the return state.
   9. Set the "game started" flag to 1.
   10. Load `Data\GameData.inp`, then `Data\Missions.inp`, then
       `Data\Race.inp`.
-  11. Call `Frame_Prepare?` with (0, 0), then `Frame_Begin?` with 0.
+  11. Call `Heap_DebugHook` with (0, 0), then `Frame_Begin?` with 0.
   12. Run frames: call `StateMachine_StepFrame`; while it returns non-zero,
       let the platform process its events (on the PSP: power and exit
       callbacks) and call it again.
-  13. Call `Frame_Prepare?` with (0, 0) again.
-  14. Call `Shutdown_A?` to `Shutdown_F?`, in that order.
-  15. Close the static data bundle (`Bundle_Close`).
-  16. Call `Shutdown_G?`.
+  13. Call `Heap_DebugHook` with (0, 0) again.
+  14. Call `MemoryCard_Shutdown`, `Ui_Shutdown`, `Fonts_Unload`,
+      `Controls_Shutdown`, `Session_Free`, `SharedData_Unload`, in that order.
+  15. Free the static data bundle (`Heap_Free`, file system page).
+  16. Call `Sys_Shutdown`.
   17. Return 0.
 
 Paths are written with backslashes, as in the original; the file system
@@ -254,7 +255,7 @@ Original: func_088F5BAC
 
 - **Description:** prepares the game for a level when S1 starts.
 - **Behaviour:** **[exact]** order:
-  1. Call `Gfx_SetupVramLayout?`.
+  1. Call `Vram_InitLayout` (platform page).
   2. Ask `Loader_GetPending?` for a pending loader job; if there is one,
      run it with `Loader_Run?`.
   3. Call `Gfx_SetDisplayParameter?` with the value at offset 0x340 of the
@@ -262,11 +263,13 @@ Original: func_088F5BAC
   4. Set `returnState` to S4.
   5. Call `Level_Begin?` with S4.
   6. Set `levelPhase?` to 0 and `levelFlag?` (a byte) to 1.
-  7. Call `Audio_Phase?` with 1, then `Audio_PhaseNext?`, then
-     `Audio_WaitReady?`, then `Gfx_AfterSetup?`.
+  7. Call `Level_ScreenCapture?` with 1 (it leads to `Screen_CopyToCapture`,
+     platform page), then `Level_SetupStep?`, then `Level_ScreenCopy?` (it
+     leads to `Screen_CopyToOtherBuffer`), then `VramPool_Upload` (platform
+     page). `VramPool_Upload` coming last repairs the texture pool that the
+     screen copies overwrite (**[quirk Q-507]**).
 
-The provisional names follow what each call visibly touches; their own
-entries settle them.
+Names ending in `?` are provisional; their own entries settle them.
 
 ### S9_Update, S9_Draw
 

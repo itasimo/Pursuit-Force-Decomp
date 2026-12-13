@@ -67,7 +67,7 @@ free.
 | discFolder | string | `/PSP_GAME/USRDIR/`, inserted after the prefix in mode 2 |
 | baseFolder | char[260] | inserted after that; set at startup to the empty string |
 | pathBuffer | char[260] | the single static buffer `File_BuildPath` writes into |
-| errorCallback | function or none | called by `File_HandleError`; startup installs `File_ErrorCallback`, which does nothing |
+| errorCallback | function or none | called by `File_HandleError`; `File_Init` sets it to none, then startup installs `File_ErrorCallback`, which does nothing |
 | umdPresent, umdReady | u8, u8 | maintained by the UMD event handler (outside this page); read by `Umd_IsReady` |
 | umdEvent | event | the event `File_HandleError` waits on (bit 0x1) when the disc is out |
 
@@ -81,8 +81,9 @@ backslashes (`Data\StaticData.stf`).
 The game manages one big memory area itself. Every allocation on this page
 goes through it. The area is described by a list of **blocks**, in address
 order, each one either free or in use, and each described by a separate
-**descriptor** taken from a fixed pool. `Heap_Init` (outside this page)
-creates the pool and one free block covering the whole area.
+**descriptor** taken from a fixed pool. `Heap_Init` ([system.md](system.md))
+creates the pool and one free block covering the whole area; startup
+calls it as `Heap_Init(21994 × 1024 − 0x2000, 0x400, 2)`.
 
 #### Block descriptor (0x14 bytes)
 
@@ -1964,9 +1965,9 @@ bit patterns are to verify.
   incomplete sets are accepted, as for a single distance code) was not
   worked out; all shipped bundles decompress, so only modified data could
   tell the difference.
-- The archive loader, `File_Init`, `Heap_Init`, the device-select function
-  and the UMD event handler are on other pages (not written yet). They set
-  up the globals this page reads.
+- `File_Init`, `Heap_Init` and the device-select function are on
+  [system.md](system.md), the UMD event handler on [platform.md](platform.md).
+  The archive loader is not specified yet.
 - Which slot the archive's `ALL.PAK` uses and whether `Data\StaticData.stf`
   is read from `ALL.PAK` or loose: depends on the archive loader (to check
   on the running game).
