@@ -135,19 +135,23 @@ provisional until each state's page is written.
 | # | Name | Enter | Update | Draw | Exit | Late update |
 |---|------|-------|--------|------|------|-------------|
 | S0 | Boot | – | – | – | – | pending = S9 |
-| S1 | (setup) | heavy setup, sets return = S4 | – | – | – | pending = S5 |
+| S1 | Level setup? | heavy setup, sets return = S4 | – | – | – | pending = S5 |
 | S2 | | yes | yes | yes | – | yes |
 | S3 | | yes | yes | yes | – | yes |
 | S4 | (return target) | – | yes | – | – | yes |
-| S5 | | yes | yes | yes | – | yes |
+| S5 | In mission? | yes | yes | yes | – | yes |
 | S6 | | yes | yes | yes | yes | – |
 | S7 | | yes | yes | yes | – | yes |
-| S8 | | yes | yes | yes | – | – |
-| S9 | (first after Boot) | sets return = S11, then more set-up | – | – | – | pending = S10 |
-| S10 | | – | yes | yes | – | – |
-| S11 | | – | yes | – | – | – |
+| S8 | Mission result? | yes | yes | yes | – | – |
+| S9 | Frontend start | sets return = S11, then more set-up | – | – | – | pending = S10 |
+| S10 | Frontend? | – | yes | yes | – | – |
+| S11 | Frontend end | – | yes | – | – | – |
 
-"–" means the method does nothing.
+"–" means the method does nothing. Names with "?" are guesses from the
+messages and file names each state uses: S1 creates the level's object
+handlers (AI, cameras, characters, cut-scenes…), S5 uses the mission handler
+and music streams, S8 plays the win or lose music, S9 prints "Begin frontend"
+and S11 "End frontend". Each state's own page will settle its name.
 
 ## Quirks
 
