@@ -1,0 +1,15 @@
+# Specifications
+
+How Pursuit Force behaves, written for the clean-room engine in `engine/`
+(see [../clean-room.md](../clean-room.md)). Data file layouts are in
+[../formats/](../formats/README.md).
+
+| Page | Contents | Status |
+|------|----------|--------|
+| [fidelity.md](fidelity.md) | Low-level rules for matching the original exactly: floats, integers, order, timing, randomness | ready (some points to verify) |
+| [quirks.md](quirks.md) | Catalogue of the original's bugs and oddities the engine reproduces | started |
+| [zones.md](zones.md) | Level zones: loading, containment test, switching objects on and off (worked example of a behaviour spec) | ready |
+| [engine-m1-assets.md](engine-m1-assets.md) | Milestone 1: engine skeleton and asset library (requirements) | ready |
+
+Behaviour pages (boot sequence, frame loop, frontend, vehicles, missions…)
+are added as the research side writes them.
