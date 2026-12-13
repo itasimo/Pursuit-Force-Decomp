@@ -34,10 +34,14 @@ original's code is written. The rules:
 1. **The spec's own vocabulary.** Name things by what they are (`zone`,
    `object`, `player car`). Never use original addresses, register names,
    `func_`/`D_` labels or the decompiler's variable names.
-2. **Organised by behaviour.** Write one procedure per thing the game does.
-   Merge or split the original's functions as clarity needs. Don't mirror its
-   helper functions, temporary variables, loop shapes, `goto`s or anything
-   else the compiler produced.
+2. **One entry per original function.** Every function of the original gets
+   its own entry. The entry gives a descriptive name, the inputs and result,
+   what it reads and changes, the exact behaviour as pseudo-code, and its
+   quirks. The engine implements one function per entry, so calls, order and
+   side effects line up with the original as closely as possible. Describe
+   the function in terms of its parameters and the data it works on. Leave
+   out what the compiler produced (register moves, temporaries, the stack
+   frame, `goto`s, loop layout), since it has no observable effect.
 3. **Neutral notation.** Write indented pseudo-code (`for each object in
    zone.objects:`) or mathematical notation, not C or C++ that would compile.
 4. **Exact where results depend on it.** Mark a step **[exact]** when its
@@ -52,18 +56,26 @@ original's code is written. The rules:
 6. **Data layouts as tables.** Byte offsets, sizes and meanings of the data
    the original works with are facts about the data. Give them as tables, as
    in `docs/formats/`.
-7. **Provenance at the end.** Each page ends with a "Derived from" section
-   listing what the research side studied: functions by address, and tests
-   on the original. The implementer has no use for it; it documents that
-   the two sides stayed apart.
+7. **Provenance.** Each entry names the original function it describes
+   (`Original: func_XXXXXXXX`), and each page ends with a "Derived from"
+   section for anything else that was studied (data, tests on the original).
+   The implementer has no use for either; they document that the two sides
+   stayed apart and let `tools/spec_coverage.py` count coverage.
 
-**Complete coverage.** The specs together cover the exact behaviour of every
-function of the original, bugs included: nothing is summarised away. Small
-helpers (accessors, vector maths, constructors, locking wrappers) don't get
-pages of their own; their effects are written into the procedures that use
-them. To make sure nothing is missed, every function a page describes is
-listed in its "Derived from" section, and `tools/spec_coverage.py` reports how
-many of the 6,278 functions are covered (`--missing` lists the rest).
+**Complete coverage.** Every one of the original's 6,278 functions gets an
+entry, so nothing is summarised away. `tools/spec_coverage.py` reports how
+many are covered (`--missing` lists the rest). Pages group the entries of one
+subsystem (zones, the game loop, the file system…).
+
+**The trade-off, recorded honestly.** Writing one entry per original function
+was a deliberate choice of this project, made for the highest possible
+fidelity. It also means the specs follow the original's structure: how its
+code is divided into functions and how they call each other. That is closer
+to the original than a classic clean room, where the spec only describes
+behaviour, and it weakens the argument that the engine is an independent
+work. The rules above, especially that no code is ever copied and nothing
+the compiler produced is described, keep the specs descriptions rather than
+translations. Get legal advice before relying on this to publish.
 
 A useful test for any spec: someone could have written it from careful
 experiments on the running game plus the data formats, without ever seeing

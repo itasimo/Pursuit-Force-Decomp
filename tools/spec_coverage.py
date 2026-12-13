@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """How much of the original code the clean-room specs cover.
 
-Every spec page in docs/specs/ ends with a "Derived from" section that lists
-the original functions it describes (func_XXXXXXXX, or a range written
-func_A–func_B / func_A-func_B). This counts them against every function of
+Every spec entry names the original function it describes on an
+"Original: func_XXXXXXXX" line, and each page's "Derived from" section may
+list more (single functions or ranges written func_A–func_B). This counts them against every function of
 the split executable (asm/seg_text.s) and prints the coverage, optionally
 with the functions not covered yet.
 
@@ -34,9 +34,10 @@ def covered(funcs):
             continue
         text = open(os.path.join(SPECS, page), encoding="utf-8").read()
         m = re.search(r"^## Derived from\s*$(.*?)(?=^## |\Z)", text, re.M | re.S)
-        if not m:
-            continue
-        sec, got = m.group(1), set()
+        # per-function entries: "Original: func_XXXXXXXX" lines anywhere on the page
+        sec = (m.group(1) if m else "") + "\n" + "\n".join(
+            re.findall(r"^\s*(?:\*\*)?Original:?(?:\*\*)?:?\s*(.*)$", text, re.M))
+        got = set()
         for a, b in re.findall(r"func_([0-9A-F]{8})(?:[`\s]*[–-][`\s]*func_([0-9A-F]{8}))?", sec):
             lo = int(a, 16)
             hi = int(b, 16) if b else lo

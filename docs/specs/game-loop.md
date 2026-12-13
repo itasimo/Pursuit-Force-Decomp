@@ -1,32 +1,97 @@
 # Game loop
 
-How the game starts, runs frame by frame, and shuts down. This is the
-backbone every other system hangs off. Subsystem pages (file system, memory,
-rendering, input, audio, frontend…) specify what each step below does.
+How the game starts, runs frame by frame, and shuts down: the backbone every
+other system hangs off. One entry per original function. Calls to functions
+whose entries live on other pages use their names; a name ending in `?` is
+provisional until its own entry is written.
 
-## Program flow
+## Data
+
+### State object (16 bytes)
+
+| Offset | Type | Field | Meaning |
+|--------|------|-------|---------|
+| 0x00 | u8 | busy | 1 while the frame methods run |
+| 0x04 | s32 | extraTicks | extra logic ticks per frame |
+| 0x08 | pointer | methods | the state's method table |
+| 0x0C | – | | unused |
+
+Method table slots (the original uses its compiler's C++ method-table
+layout, where each slot holds an adjustment for `this` and a function):
+
+| Slot | Method |
+|------|--------|
+| 0x08 | Enter |
+| 0x10 | Update |
+| 0x18 | Draw |
+| 0x20 | Exit |
+| 0x28 | LateUpdate |
+
+### State machine globals
+
+| Name | Meaning |
+|------|---------|
+| current | the state running now |
+| pending | the state to switch to at the end of the frame |
+| previous | the state before the last switch |
+| returnState | a state other code switches back to (set by several states) |
+| restartFlag | u8; when set, the current state exits and re-enters |
+
+### The 12 states
+
+Constructed before the program starts (`States_Construct`), in this order:
+
+| # | Name | Enter | Update | Draw | Exit | LateUpdate |
+|---|------|-------|--------|------|------|------------|
+| S0 | Boot | default | default | default | default | Boot_LateUpdate |
+| S1 | LevelSetup? | S1_Enter | S1_Update | S1_Draw | default | S1_LateUpdate |
+| S2 | | own | own | own | default | own |
+| S3 | | own | own | own | own (empty) | own |
+| S4 | | default | own | default | default | own |
+| S5 | InMission? | own | own | own | own (empty) | own |
+| S6 | | own | own | own | own | own (empty) |
+| S7 | | own | own | own | own (empty) | own |
+| S8 | MissionResult? | own | own | own | own (empty) | own (empty) |
+| S9 | FrontendStart | S9_Enter | S9_Update | S9_Draw | default | S9_LateUpdate |
+| S10 | Frontend? | default | own | own | default | default |
+| S11 | FrontendEnd | default | own | default | default | default |
+
+"default" is one of the shared empty methods (`State_Default*`); "own" has
+an entry on the state's page (to be written). Names with `?` are guesses
+from the messages and files each state uses: S1 creates the level's object
+handlers, S5 uses the mission handler and music streams, S8 plays the win or
+lose music, S9 prints "Begin frontend" and S11 "End frontend".
+
+## Functions
+
+### Platform_MainThread (argumentBytes, argumentData)
+
+Original: func_08969858
+
+PSP SDK start-up code, run as the program's main thread. It splits the
+argument block into at most 20 NUL-separated strings, runs the C runtime's
+initialisation, calls `Game_Main(count, strings)` and exits with its result.
+
+The PC engine replaces it with its own `main`, which passes the program's
+arguments to `Game_Main` and exits with its result. Nothing else in it is
+game behaviour.
+
+### Game_Main (argumentCount, arguments) -> exit code
+
+Original: func_08845F90
 
 ```
-run game (arguments):
-    initialise the C runtime and memory heap            (platform: see below)
-    print the build banner to the debug output          (see Banner)
-    startup sequence                                    (see Startup)
-    while step frame():                                 [exact: one step per pass]
-        let the system run its callbacks                (PSP power/exit events)
-    shutdown sequence                                   (see Shutdown)
+Sys_EarlyInit?()
+Platform_EnableVectorUnit(current thread)             (PSP only; the PC has nothing to do)
+Debug_Print(line 1) … Debug_Print(line 10)            [exact: order]
+return Game_Run(argumentCount, arguments)
 ```
 
-The PSP-specific parts (the SDK starting a "user_main" thread, thread
-priorities, the firmware's callback processing) have no PC equivalent. The PC
-engine replaces them with its window and event handling, and must not change
-the order of the game's own steps.
-
-### Banner
-
-At startup the game prints this banner to its debug output. It isn't visible
-to players; the engine may log it.
+The ten lines, exactly as printed (each ends with a line break; the first
+also starts with one and the last has an extra one):
 
 ```
+
 *****************************************
 *** Title        : Pursuit Force
 *** Platform     : PSP
@@ -37,143 +102,218 @@ to players; the engine may log it.
 *****************************************
 *** Copyright (c) 2005 Bigbig Studios ***
 *****************************************
-```
-
-(Version is printed with the format `%d.%02d` from the numbers 1 and 0.)
-
-## Startup
-
-The startup sequence runs these steps in this order **[exact]**. Each step is
-specified on the page of its subsystem (to be written). The steps that are
-already identified:
-
-1. A base-systems step.
-2. A step that receives the program arguments (on the PSP, the program path).
-3. A step that fills a small temporary record (purpose to be specified).
-4. Open `Data\StaticData.stf` (the permanent data bundle, see
-   [../formats/stf.md](../formats/stf.md)) and keep a handle to it for the
-   whole run.
-5. Subsystem initialisation, in order: four steps, then one subsystem's
-   set-up run for channels 0, 1, 2, 3 and 4, then three more steps.
-6. Set up the state machine (see below): the current state and the pending
-   state become **Boot**; the "return" state becomes **S4**.
-7. Set a global flag to 1 (meaning to be specified).
-8. Load `Data\GameData.inp`, `Data\Missions.inp`, `Data\Race.inp` (see
-   [../formats/inp.md](../formats/inp.md)), in that order.
-9. Two calls that prepare the first frame.
-
-Paths use backslashes in the original; the engine maps them onto its virtual
-file system (milestone 1).
-
-## Shutdown
-
-After the loop ends, the game runs a fixed sequence of shutdown steps (to be
-specified with their subsystems), releases the `StaticData.stf` handle near
-the end, and returns 0. The step from startup item 9 that takes (0, 0) runs
-again first.
-
-## State machine
-
-The game is always in one **state**: boot, frontend, loading, in-game and so
-on. There is a fixed set of 12 states, each a small object:
-
-| Field | Meaning |
-|-------|---------|
-| busy | 1 while the state's per-frame methods run, else 0 |
-| extra ticks | number of additional logic ticks per frame (see Step frame) |
-| methods | enter, update, draw, exit, late update |
-
-Every state starts with busy = 1 and extra ticks = 0 (set before the program
-starts).
-
-Three global references:
-
-- **current**: the state running now.
-- **pending**: the state to switch to. A state requests a switch by setting
-  `pending`, usually in its late update.
-- **previous**: the state that ran before the last switch.
-
-There is also a **return** state reference and a **restart** flag (below).
-
-### Step frame
 
 ```
-step frame () -> keep running (yes/no):                      [exact: whole procedure]
-    current.busy = 1
-    current.update()
-    current.draw()
-    current.late update()
-    current.busy = 0
-    repeat current.extra ticks times:                       [quirk Q-005]
-        current.update()
-        current.late update()
-    if pending != current or the restart flag is set:
-        restart flag = 0
-        current.exit()
-        previous = current
-        current = pending
-        if current is none: return no                       (the game ends)
-        current.enter()
-    return yes
+
+The version line is the format `%d.%02d` with 1 and 0; the revision is the
+number 14. The output goes to the debug console only; the engine may log it.
+
+### Game_Run (argumentCount, arguments) -> 0
+
+Original: func_08845E08
+
+```
+Sys_Init?()
+Args_Init?(argumentCount, arguments)
+Startup_FillRecord?(local record)
+context = StaticData_Context?()
+staticData = Bundle_Open("Data\StaticData.stf", context)     (kept for the whole run)
+Startup_A?()
+Startup_B?()
+Startup_C?()
+Startup_D?()
+Channel_Init?(0)
+Channel_Init?(1)
+Channel_Init?(2)
+Channel_Init?(3)
+Channel_Init?(4)
+Startup_E?()
+Startup_F?()
+Startup_G?()
+StateMachine_Init(S0 Boot, S4)
+gameStartedFlag? = 1
+GameData_Load("Data\GameData.inp")
+Missions_Load("Data\Missions.inp")
+Race_Load("Data\Race.inp")
+Frame_Prepare?(0, 0)
+Frame_Begin?(0)
+while StateMachine_StepFrame() != 0:
+    Platform_RunCallbacks()                                   (PSP: power and exit events)
+Frame_Prepare?(0, 0)
+Shutdown_A?()
+Shutdown_B?()
+Shutdown_C?()
+Shutdown_D?()
+Shutdown_E?()
+Shutdown_F?()
+Bundle_Close(staticData)
+Shutdown_G?()
+return 0
 ```
 
-Notes:
+**[exact]**: every call, in this order. Paths are written with
+backslashes, as in the original; the file system page says how they map.
 
-- The switch happens at the **end** of a frame. A state that sets `pending`
-  in its update still gets its draw and late update in that same frame.
-- The restart flag makes a state exit and re-enter itself (`pending` ==
-  `current`).
-- `enter` of the very first state (Boot) is never called, because current
-  and pending start out equal. Boot's enter does nothing, so this has no
-  effect.
+### StateMachine_Init (first, returnTo)
 
-### The states
+Original: func_088F5828
 
-The states are numbered in the order the game constructs them. Names are
-provisional until each state's page is written.
+```
+StateMachine_SetCurrent(first)
+StateMachine_SetPending(first)
+returnState = returnTo
+```
 
-| # | Name | Enter | Update | Draw | Exit | Late update |
-|---|------|-------|--------|------|------|-------------|
-| S0 | Boot | – | – | – | – | pending = S9 |
-| S1 | Level setup? | heavy setup, sets return = S4 | – | – | – | pending = S5 |
-| S2 | | yes | yes | yes | – | yes |
-| S3 | | yes | yes | yes | – | yes |
-| S4 | (return target) | – | yes | – | – | yes |
-| S5 | In mission? | yes | yes | yes | – | yes |
-| S6 | | yes | yes | yes | yes | – |
-| S7 | | yes | yes | yes | – | yes |
-| S8 | Mission result? | yes | yes | yes | – | – |
-| S9 | Frontend start | sets return = S11, then more set-up | – | – | – | pending = S10 |
-| S10 | Frontend? | – | yes | yes | – | – |
-| S11 | Frontend end | – | yes | – | – | – |
+Because `current` and `pending` start out equal, `first.Enter()` is never
+called. Boot's Enter is the empty default, so nothing is lost.
 
-"–" means the method does nothing. Names with "?" are guesses from the
-messages and file names each state uses: S1 creates the level's object
-handlers (AI, cameras, characters, cut-scenes…), S5 uses the mission handler
-and music streams, S8 plays the win or lose music, S9 prints "Begin frontend"
-and S11 "End frontend". Each state's own page will settle its name.
+### StateMachine_StepFrame () -> 1 to keep running, 0 to end
+
+Original: func_088F5868
+
+```
+current.busy = 1
+current.Update()
+current.Draw()
+current.LateUpdate()
+current.busy = 0
+i = 0
+while i < current.extraTicks:                            [quirk Q-005] (signed)
+    current.Update()
+    current.LateUpdate()
+    i = i + 1
+if pending != current or restartFlag != 0:
+    restartFlag = 0
+    current.Exit()
+    previous = current
+    current = pending
+    if current is none: return 0
+    current.Enter()
+return 1
+```
+
+**[exact]**: the whole procedure. Every use of `current` reads the global
+again, so a method that changes `current` directly changes which state the
+following calls go to. `extraTicks` is read again for every pass of the
+loop. The switch happens at the end of the frame: a state that sets
+`pending` in Update still gets its Draw and LateUpdate that frame.
+
+### StateMachine_SetCurrent (state)
+
+Original: func_088F59EC
+
+```
+current = state
+```
+
+### StateMachine_SetPending (state)
+
+Original: func_088F59F8
+
+```
+pending = state
+```
+
+### States_Construct ()
+
+Original: func_088F5A04
+
+Runs before the program starts (a static constructor). For each of the 12
+states, in the order of the table above:
+
+```
+state.busy = 1
+state.extraTicks = 0
+state.methods = that state's method table
+```
+
+### State_DefaultEnter, State_DefaultUpdate, State_DefaultDraw, State_DefaultExit, State_DefaultLateUpdate
+
+Original: func_089CD184
+Original: func_089CD18C
+Original: func_089CD194
+Original: func_089CD19C
+Original: func_089CD1A4
+
+Five separate functions, each doing nothing.
+
+### Boot_LateUpdate ()
+
+Original: func_088F5B5C
+
+```
+StateMachine_SetPending(S9 FrontendStart)
+```
+
+### S1_Update, S1_Draw
+
+Original: func_088F5B7C
+Original: func_088F5B84
+
+Each does nothing.
+
+### S1_LateUpdate ()
+
+Original: func_088F5B8C
+
+```
+StateMachine_SetPending(S5)
+```
+
+### S1_Enter ()
+
+Original: func_088F5BAC
+
+```
+Gfx_SetupVramLayout?()
+job = Loader_GetPending?()
+if job exists: Loader_Run?(job)
+Gfx_SetDisplayParameter?(globalSettings?.field at 0x340)
+returnState = S4
+Level_Begin?(S4)
+levelPhase? = 0
+levelFlag? = 1
+Audio_Phase?(1)
+Audio_PhaseNext?()
+Audio_WaitReady?()
+Gfx_AfterSetup?()
+```
+
+**[exact]**: order. The provisional names follow what each call visibly
+touches (video memory addresses, a loader job, audio); their own entries
+settle them.
+
+### S9_Update, S9_Draw
+
+Original: func_08968878
+Original: func_08968880
+
+Each does nothing.
+
+### S9_LateUpdate ()
+
+Original: func_08968888
+
+```
+StateMachine_SetPending(S10)
+```
+
+`S9_Enter` is specified on the frontend page.
 
 ## Quirks
 
-- **Q-005, extra ticks never used.** Every state has an "extra ticks"
-  counter, and the frame step runs that many additional logic-only ticks.
-  No code ever changes it from 0, so the extra ticks never run (to verify on
-  the original). The engine keeps the loop exactly as specified; it isn't
-  dead code to delete, because a later spec may find a writer.
+- **Q-005, extra ticks never used.** `StateMachine_StepFrame` runs
+  `extraTicks` additional logic-only ticks per frame, but no code found so
+  far changes `extraTicks` from 0, so they never run (to verify). Keep the
+  loop exactly as specified.
 
 ## Open questions
 
-- What each startup step does (subsystem pages).
-- The frame rate and how a frame waits for the display (rendering/timing
-  page). The loop itself has no timing: each pass is one frame.
-- Each state's methods (one page per state).
+- The `?` calls: their own entries.
+- The frame rate and how a frame waits for the display: rendering and timing
+  page. The loop itself has no timing; each pass is one frame.
 
 ## Derived from
 
-The research side studied the module entry point and main thread
-(`func_08969858`), the game's main (`func_08845F90`, `func_08845E08`), the
-state machine (`func_088F5828`, `func_088F5868`, `func_088F59EC`,
-`func_088F59F8`), the state construction (`func_088F5A04`), the Boot and S1
-state methods (`func_088F5B5C`–`func_088F5BAC`), and the default empty
-methods (`func_089CD184`–`func_089CD1A4`). The banner strings and data file
-names were read from the executable's data.
+The functions named on each entry, plus the banner strings and data file
+names read from the executable's data.

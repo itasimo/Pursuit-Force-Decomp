@@ -9,8 +9,8 @@ How Pursuit Force behaves, written for the clean-room engine in `engine/`
 | [fidelity.md](fidelity.md) | Low-level rules for matching the original exactly: floats, integers, order, timing, randomness | ready (some points to verify) |
 | [quirks.md](quirks.md) | Catalogue of the original's bugs and oddities the engine reproduces | started |
 | [game-loop.md](game-loop.md) | Program flow, startup order, the state machine and the frame step | started |
-| [zones.md](zones.md) | Level zones: loading, containment test, switching objects on and off (worked example of a behaviour spec) | ready |
+| [zones.md](zones.md) | Level zones: loading, containment test, switching objects on and off (worked example of per-function entries) | ready |
 | [engine-m1-assets.md](engine-m1-assets.md) | Milestone 1: engine skeleton and asset library (requirements) | ready |
 
-Behaviour pages (boot sequence, frame loop, frontend, vehicles, missions…)
+Subsystem pages, one entry per original function (frontend, vehicles, missions…)
 are added as the research side writes them.
