@@ -137,13 +137,13 @@ provisional until each state's page is written.
 | S0 | Boot | – | – | – | – | pending = S9 |
 | S1 | (setup) | heavy setup, sets return = S4 | – | – | – | pending = S5 |
 | S2 | | yes | yes | yes | – | yes |
-| S3 | | yes | yes | yes | yes | yes |
+| S3 | | yes | yes | yes | – | yes |
 | S4 | (return target) | – | yes | – | – | yes |
-| S5 | | yes | yes | yes | yes | yes |
-| S6 | | yes | yes | yes | yes | yes |
-| S7 | | yes | yes | yes | yes | yes |
-| S8 | | yes | yes | yes | yes | yes |
-| S9 | (first after Boot) | sets the return state | yes | yes | – | yes |
+| S5 | | yes | yes | yes | – | yes |
+| S6 | | yes | yes | yes | yes | – |
+| S7 | | yes | yes | yes | – | yes |
+| S8 | | yes | yes | yes | – | – |
+| S9 | (first after Boot) | sets return = S11, then more set-up | – | – | – | pending = S10 |
 | S10 | | – | yes | yes | – | – |
 | S11 | | – | yes | – | – | – |
 
