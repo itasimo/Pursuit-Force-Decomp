@@ -1,0 +1,2 @@
+// name = address; // type:func  (add symbols here as functions get identified)
+entrypoint = 0x0896979C; // type:func

@@ -1,0 +1,19 @@
+# Source and build files keep LF line endings on every OS: the build runs
+# them inside a Linux container, where a CRLF shell script or Makefile breaks.
+*.py        text eol=lf
+*.sh        text eol=lf
+*.c         text eol=lf
+*.h         text eol=lf
+*.s         text eol=lf
+*.inc       text eol=lf
+*.ld        text eol=lf
+*.yaml      text eol=lf
+*.md        text eol=lf
+Makefile    text eol=lf
+Dockerfile  text eol=lf
+config/*.txt     text eol=lf
+config/*.sha1    text eol=lf
+requirements.txt text eol=lf
+
+# Game files are binary data: never convert them.
+Pursuit?Force?(USA)?(PSP)?(PSN)/** -text

@@ -1,0 +1,7 @@
+# code decompilation (splitting the executable into assembly)
+splat64[mips]>=0.50
+spimdisasm>=1.43
+rabbitizer>=1.16
+# machine decompilation of the split assembly into C drafts (tools/m2c_auto.py);
+# pinned to the commit the pipeline was tested with
+m2c @ git+https://github.com/matt-kempster/m2c.git@c632946b8cfbe8fce442b522dba92dfa72f1f317
