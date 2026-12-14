@@ -357,14 +357,14 @@ Original: func_08843664
   13. `Time_SetFrameRate?(29.97)` (the f32 0x41EFC28F).
   14. Call `Render_SetActive?`, then `Render_InitFlatMaterial?`, then
       `Gfx_InitStates?`.
-  15. `Rng_Create?(mainRng, 0x02345456)`, then `Rng_InitPool?()`.
+  15. `Rng_Create(mainRng, 0x02345456)`, then `Rng_InitPool()`.
   16. Set `unusedA` and `unusedB` to 0.
   17. `Audio_Init?(256, 32)`, then `Audio_SetVolumeA?(70)`,
       `Audio_SetVolumeB?(100)`, `Audio_SetVolumeC?(70)`.
   18. Call `DebugText_Init?`.
   19. Set `mainArchive` to none and `frameCallback` to none.
   20. Set `targetFrameTime` to `nominalFrameTime`.
-  21. Call `Bundle_Reset?` (clears the bundle globals, including
+  21. Call `Bundle_Reset` (clears the bundle globals, including
       `bundleLoaded`).
   22. Allocate 0x3C bytes with `Heap_Alloc(4, 0x3C)`. If that gave an
       address, initialise it as an archive object (`Archive_Construct?`).
@@ -382,8 +382,8 @@ Original: func_08843834
   1. `Archive_Close?(mainArchive)`, then `Archive_Destroy?(mainArchive,
      3)` (reading the global again; flag bit 0 frees the object). The
      global itself is not cleared.
-  2. `Bundle_Shutdown?()`, `Audio_Shutdown?()`, `Rng_Destroy?(mainRng)`,
-     `Rng_ShutdownPool?()`.
+  2. `Bundle_Shutdown()`, `Audio_Shutdown?()`, `Rng_Destroy(mainRng)`,
+     `Rng_ShutdownPool()`.
   3. `Gfx_ClearStateFlag?()`, `Render_ReleaseFlatMaterial?()`,
      `Render_SetInactive?()`, `Time_ClearFlag?()`.
   4. `Timer_Stop?(frameTimer)` (does nothing), `File_Shutdown?()`,
@@ -551,7 +551,7 @@ Original: func_08843D5C
   `Archive_GetMain`), the heap; writes `*sizeOut`.
 - **Behaviour:**
   1. Let the local `size` = 0. `archive` = `Archive_GetMain()`.
-  2. If `bundleLoaded` is non-zero, `data` = `Bundle_FindFile?(name,
+  2. If `bundleLoaded` is non-zero, `data` = `Bundle_FindFile(name,
      address of size)`; otherwise `data` = 0.
   3. If `data` is 0: if `archive` is not none, `data` =
      `Archive_LoadFile(archive, name, address of size, flags)` with flags
@@ -615,12 +615,12 @@ Original: func_08843EE8
      at the first match); else 0.
   3. `data` = `Res_LoadFile(name, none, packed)`. If 0, return 0.
   4. If `packed`:
-     1. Set up a local reader over `data` with `Reader_Open?(reader, data,
+     1. Set up a local reader over `data` with `PackedFile_Open(reader, data,
         0)` (it owns the data).
      2. `model` = `Heap_Alloc(16, 0x3C)` (not checked).
      3. Set the global `compileMaterials` ([models.md](models.md)) (u8) to `c`.
      4. `Model_Unpack(model, reader, b, a)`.
-     5. `Reader_Close?(reader)`, which frees `data`.
+     5. `PackedFile_Close(reader)`, which frees `data`.
   5. Otherwise: `model` = `data`; `Model_Fixup(data, data, data, b, a)`.
   6. If `wasPackedOut` is not none, store `packed`. Return `model`.
 
@@ -677,7 +677,7 @@ Original: func_08844160
      (`Lib_SPrintf?` with `MOVIES/%s` or `MOVIES/%s_%s`).
   4. Append `_SCEA.pmf` if `index` is 2, 4, 6, 8 or 10, otherwise `.pmf`
      (`Lib_StrCat`).
-  5. `Movie_PlayFile?(buffer, option)` (blocks until the movie ends;
+  5. `Movie_PlayFile(buffer, option)` (blocks until the movie ends;
      result ignored). Return 1.
 
 The path uses a forward slash and no `Data` prefix: it is relative to the

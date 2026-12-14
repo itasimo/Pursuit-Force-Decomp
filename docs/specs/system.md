@@ -120,13 +120,13 @@ A word is the command in bits 24–31 and the argument in bits 0–23.
 | alphaFunc, alphaRef, alphaMask | s32, u8, u8 | | 6, 0, 0xFF |
 | blendOp, blendSrc, blendDst, blendFixA, blendFixB | s32 ×5 | | 0, 2, 3, 0, 0 |
 | currentCamera | ptr | | the camera last given to `Render_SetCamera` |
-| defaultCamera | camera record | | set up by `Camera_Init?` in `Render_Init` |
+| defaultCamera | camera record | | set up by `View_Init` in `Render_Init` |
 | viewportX, viewportY | s16, s16 | | the camera viewport's first two fields |
 | unusedFlagA | u8 | | cleared by `Sys_ClearUnusedFlagA`; nothing reads it |
 
 Camera fields used on this page (the camera record belongs to another
 page): 0xCC, 0xD0, 0xD4, 0xD8 (s32 viewport x, y, width, height;
-`Camera_Init?` sets 0, 0, 480, 272), 0xDC (s32 clear depth), 0xE0 (u32
+`View_Init` sets 0, 0, 480, 272), 0xDC (s32 clear depth), 0xE0 (u32
 clear colour).
 
 ### Read queue
@@ -280,7 +280,7 @@ Original: func_089A8130
   5. Store the low 16 bits of `vp.x` and `vp.y` in `viewportX`,
      `viewportY`.
   6. If `clear` is non-zero, call `Render_ClearScreen`.
-  7. Call `Camera_Apply?(camera)` with the **argument** as passed, even
+  7. Call `View_UpdateMatrix(camera)` with the **argument** as passed, even
      when it was none. **[quirk Q-309]**
 
 ### Render_ClearScreen ()
@@ -394,7 +394,7 @@ Original: func_089A84A4
 - **Behaviour:**
   1. If `endFrame` is non-zero, call `Render_EndFrame?(1)` first.
   2. Install `handler` as the per-frame handler number 0 (none removes
-     it; `Platform_SetVblankHandler?(0, handler, 0)`).
+     it; `VBlank_SetHandler(0, handler, 0)`).
 
 ### Render_ClearVblankHandler ()
 
@@ -402,7 +402,7 @@ Original: func_089A84E4
 
 - **Behaviour:**
   1. Remove per-frame handler number 0
-     (`Platform_SetVblankHandler?(0, none, 0)`).
+     (`VBlank_SetHandler(0, none, 0)`).
 
 ### Render_SetAmbientAlpha (alpha)
 
@@ -462,7 +462,7 @@ Original: func_089A8548
   17. `blendOp` = 0, `blendSrc` = 2, `blendDst` = 3, `blendFixA` =
       `blendFixB` = 0; `Gu_BlendFunc(0, 2, 3, 0, 0)`. `blendOn` = 0;
       `Gu_Disable(4)`.
-  18. `Camera_Init?(defaultCamera)`; `Render_SetCamera(defaultCamera, 1)`.
+  18. `View_Init(defaultCamera)`; `Render_SetCamera(defaultCamera, 1)`.
   19. `Gu_Finish?`, `Gu_Sync?(0, 0)`, wait for the vertical blank,
       `lastSwap` = `Gu_SwapBuffers?()`.
   20. `Gu_Start?(0, immediateLists[1], immediateListSize)`;
@@ -1147,7 +1147,7 @@ Original: func_089ABFD8
   its rate only to choose mode 1 or 2; the other parameters are always 4,
   16, 0.25 and 0.25.
 - **Q-309, no camera.** `Render_SetCamera(none, …)` uses the default
-  camera for the viewport but calls `Camera_Apply?` with none (to verify
+  camera for the viewport but calls `View_UpdateMatrix` with none (to verify
   what that does; not seen to happen).
 - **Q-310, tagged texture left in place.** `Material_Load` without a
   texture table leaves a 0xFF…-tagged index in the texture field, which
@@ -1161,8 +1161,8 @@ Original: func_089ABFD8
 ## Open questions
 
 - Functions called here but outside this page, named provisionally:
-  `Camera_Init?`, `Camera_Apply?`, `Render_EndFrame?`,
-  `Platform_SetVblankHandler?`, `Lib_Malloc?`, `Lib_Free?` (the C
+  `View_Init`, `View_UpdateMatrix`, `Render_EndFrame?`,
+  `VBlank_SetHandler`, `Lib_Malloc?`, `Lib_Free?` (the C
   library's allocator), `Material_Compile?`, `Material_ListSize?`
   (13, 25 or 29 words), `Material_EmitTexEffect?`, `Texture_Emit?`,
   `SaveMap_Add?`, `SaveMap_Find?`, `TextureList_IndexOf?`, and the

@@ -26,7 +26,10 @@ PSP's FPU has no double-precision hardware, and the game's own code uses
   PSP FPU has no fused multiply-add for game code, so fusing changes results.
 - Denormal (very small) numbers: the PSP FPU treats them as zero **(to
   verify)**. If confirmed, the engine sets flush-to-zero / denormals-are-zero
-  mode on the CPU at startup.
+  mode on the CPU at startup. The game reads and writes the FPU control
+  register (`Fpu_GetControl` / `Fpu_SetControl`, [movie-internals.md](movie-internals.md));
+  its value at start-up, which includes the flush-to-zero bit, has not been
+  read yet. Read it on the running game (debugger) before deciding.
 - Float to integer conversion: the PSP truncates toward zero, and an
   out-of-range or NaN value gives a fixed result (`0x7FFFFFFF` or
   `0x80000000`, **to verify**). C++ leaves this undefined, so the engine uses

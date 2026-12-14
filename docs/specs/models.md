@@ -170,12 +170,12 @@ Record `i` starts at chunk + 0x10 + `i` × 100; `layer` is 0 or 1.
 
 | Accessor | Field |
 |----------|-------|
-| `MatRec_Red?(r, i, layer)`, `MatRec_Green?`, `MatRec_Blue?`, `MatRec_Alpha?` | f32 at 0x20, 0x24, 0x28, 0x2C + 16 × `layer` |
-| `MatRec_Specular?(r, i)`, `MatRec_Shininess?`, `MatRec_Byte42?` | u8 at 0x40, 0x41, 0x42 |
-| `MatRec_IsGlobalTexture?(r, i, layer)` | 1 if the byte at 0x45 + `layer` is `i` (0x69), else 0 |
-| `MatRec_Id?(r, i)` | u8 at 0x47 |
-| `MatRec_TextureIndex?(r, i, layer)` | s32 at 0x48 + 4 × `layer`; −1 = no texture |
-| `MatRec_EffectRate?(r, i)`, `MatRec_EffectRate2?(r, i)` | f32 at 0x5C, 0x60 |
+| `MatRec_Red(r, i, layer)`, `MatRec_Green`, `MatRec_Blue`, `MatRec_Alpha` | f32 at 0x20, 0x24, 0x28, 0x2C + 16 × `layer` |
+| `MatRec_Specular(r, i)`, `MatRec_Shininess`, `MatRec_Byte42` | u8 at 0x40, 0x41, 0x42 |
+| `MatRec_IsGlobalTexture(r, i, layer)` | 1 if the byte at 0x45 + `layer` is `i` (0x69), else 0 |
+| `MatRec_Id(r, i)` | u8 at 0x47 |
+| `MatRec_TextureIndex(r, i, layer)` | s32 at 0x48 + 4 × `layer`; −1 = no texture |
+| `MatRec_EffectRate(r, i)`, `MatRec_EffectRate2(r, i)` | f32 at 0x5C, 0x60 |
 
 The chunk's first u32 is the record count.
 
@@ -183,20 +183,20 @@ The chunk's first u32 is the record count.
 
 | Name | What it does (as far as used here) |
 |------|-----------------------------------|
-| `Reader_FindChunk?(reader, type)` | in-memory reader (mode 2): address of the chunk of that type, or 0 |
-| `Reader_ReadChunk?(reader, type, fromEnd)` | file reader (mode 1): reads the chunk into a new heap block (from the end of the heap when `fromEnd`), or 0 |
-| `Reader_Finish?(reader)` | ends the reader's chunk reading |
-| `Reader_Open?`, `Reader_Close?` | the chunk-record reader of [meshes.md](meshes.md) |
-| `TextureSet_Unpack?`, `TextureSet_Load?(set, base)`, `TextureSet_Free?`, `TextureSet_StoredSize?`, `TextureSet_Store?(set, out, base)` | texture set functions |
-| `TextureSet_GetGlobal?()` | the global texture set, or 0 |
-| `TextureSet_GetGlobalItem?(index)` | item `index` of the global texture set; 0 if there is none or the index (unsigned) is not below its count |
+| `PackedFile_FindChunk(reader, type)` | in-memory reader (mode 2): address of the chunk of that type, or 0 |
+| `PackedFile_ReadChunk(reader, type, fromEnd)` | file reader (mode 1): reads the chunk into a new heap block (from the end of the heap when `fromEnd`), or 0 |
+| `PackedFile_Close(reader)` | ends the reader's chunk reading |
+| `Reader_Open`, `Reader_Close` | the chunk-record reader of [meshes.md](meshes.md) |
+| `TextureSet_Unpack`, `TextureSet_Load(set, base)`, `TextureSet_Free`, `TextureSet_StoredSize`, `TextureSet_Store(set, out, base)` | texture set functions |
+| `TextureSet_GetGlobal()` | the global texture set, or 0 |
+| `TextureSet_GetGlobalItem(index)` | item `index` of the global texture set; 0 if there is none or the index (unsigned) is not below its count |
 | `NodeList_Build(list, chunk, meshes, patches, records68, anim)`, `NodeList_Relocate(list, base, 0, 0, 0)`, `NodeList_Pack(list, out, base)` | frame list builders |
-| `Records68_Build?`, `Records68_Load?(set, base, 0)`, `Records68_Free?` | the model's 0x20 set |
+| `GridSet_Build`, `GridSet_Relocate(set, base, 0)`, `GridSet_Free` | the model's 0x20 set |
 | `Lighting_Load`, `Lighting_Apply(rig, textures)`, `Lighting_Forget` | the model's 0x24 set-up |
 | `FontFace_Release(record)`, `FontFace_Relocate(record, base, t0, t1, t2, t3)` | font face helpers |
-| `View_TestBox?(view, points, count, matrix, distanceOut, far)` | tests transformed points against the view; writes a distance; returns flag bits: 0x8 visible, 0x10 near, 0x20 and 0x40 detail hints, 0x100 shadow allowed |
+| `View_TestBox(view, points, count, matrix, distanceOut, far)` | tests transformed points against the view; writes a distance; returns flag bits: 0x8 visible, 0x10 near, 0x20 and 0x40 detail hints, 0x100 shadow allowed |
 | `Lib_QSort?(base, count, size, compare)` | the C library sort |
-| `Reloc_Register?(address, offset)`, `Reloc_Lookup?(address)` | the save-time pointer table ([platform.md](platform.md)) |
+| `Reloc_Register(address, offset)`, `Reloc_Lookup(address)` | the save-time pointer table ([platform.md](platform.md)) |
 
 ## Functions
 
@@ -281,7 +281,7 @@ Original: func_08993528
   2. `p` = `out` + 0x10 + `count` × 4.
   3. For each `i` (count re-read): `p` = `Material_Save(items[i], p,
      base)`; then the u32 at `out` + 0x10 + 4 × `i` =
-     `Reloc_Lookup?(items[i])`.
+     `Reloc_Lookup(items[i])`.
   4. Return align16(`p`).
 
 ### MaterialSet_Load (set, base, textureTable)
@@ -312,33 +312,33 @@ Original: func_08993724
 - **Reads / changes:** `singleLayerMaterials`; writes `set`, new
   materials; may write bytes 0x14 and 0x18 of textures.
 - **Behaviour:**
-  1. `Reader_Open?(reader, chunk)`. `n` = the chunk's first u32.
-  2. If `n` is 0: `set.count` = 0, `Reader_Close?(reader, 0)`, return
+  1. `Reader_Open(reader, chunk)`. `n` = the chunk's first u32.
+  2. If `n` is 0: `set.count` = 0, `Reader_Close(reader, 0)`, return
      (`items` is left as it was).
   3. `extra` = 0. If `singleLayerMaterials` is 0 and `textures` is not 0,
      `extra` = the number of records `i` < `n` with
-     `MatRec_TextureIndex?(reader, i, 1)` ≠ −1.
+     `MatRec_TextureIndex(reader, i, 1)` ≠ −1.
   4. `set.count` = `n` + `extra`; `set.items` = `Mem_Alloc((n + extra) ×
      4)`. `k` = `n` (next slot for a second-layer material).
   5. For `i` from 0 while `i` < `n`, **[exact]** in this order:
-     1. `tex0` = `MatRec_TextureIndex?(reader, i, 0)`; `tex1` = the same
+     1. `tex0` = `MatRec_TextureIndex(reader, i, 0)`; `tex1` = the same
         for layer 1.
      2. `m` = `Mem_Alloc(0x3C)`; `items[i]` = `m`; `Material_Init(m)`.
      3. Colour: for layer 0 read red, green, blue, alpha (that order);
         each byte is the f32 × 255.0 truncated toward zero to s32, low 8
-        bits kept. Then `MatRec_Id?` is read. Store the id in byte 0x33
+        bits kept. Then `MatRec_Id` is read. Store the id in byte 0x33
         and the colour `alpha` << 24 | `blue` << 16 | `green` << 8 |
         `red` at 0x04.
-     4. Byte 0x24 = `MatRec_Specular?`, 0x25 = `MatRec_Shininess?`, 0x26 =
-        `MatRec_Byte42?`.
+     4. Byte 0x24 = `MatRec_Specular`, 0x25 = `MatRec_Shininess`, 0x26 =
+        `MatRec_Byte42`.
      5. If `tex0` ≠ −1:
-        1. If `MatRec_IsGlobalTexture?(reader, i, 0)`:
-           `Material_SetTexture(m, TextureSet_GetGlobalItem?(tex0))`.
+        1. If `MatRec_IsGlobalTexture(reader, i, 0)`:
+           `Material_SetTexture(m, TextureSet_GetGlobalItem(tex0))`.
            Otherwise, if `textures` is not 0:
            `Material_SetTexture(m, textures.items[tex0])` when `tex0` <
            `textures.count` (unsigned), else with 0. (No call when
            `textures` is 0.)
-        2. `a` = `MatRec_EffectRate?`, `b` = `MatRec_EffectRate2?`. If `a`
+        2. `a` = `MatRec_EffectRate`, `b` = `MatRec_EffectRate2`. If `a`
            < 1.0 or `b` < 1.0: `Material_SetupTexEffect(m, a)` (the
            original also hands over `b`, which that entry ignores).
      6. If `tex1` ≠ −1:
@@ -346,8 +346,8 @@ Original: func_08993724
           if `m`'s byte 0x24 is 0, set it to 255 and byte 0x25 to 0x18.
         - Otherwise:
           1. `m2` = `Mem_Alloc(0x3C)`; `items[k]` = `m2`; `k` += 1.
-          2. Texture `t`: if `MatRec_IsGlobalTexture?(reader, i, 1)`,
-             `TextureSet_GetGlobalItem?(tex1)`; else if `textures` is not
+          2. Texture `t`: if `MatRec_IsGlobalTexture(reader, i, 1)`,
+             `TextureSet_GetGlobalItem(tex1)`; else if `textures` is not
              0, `textures.items[tex1]` when `tex1` < `textures.count`,
              else 0; else see **[quirk Q-1901]**.
           3. `Material_Init(m2)`; `Material_SetTexture(m2, t)`;
@@ -358,15 +358,15 @@ Original: func_08993724
           5. If `t` is not 0: texture byte 0x14 = 0, byte 0x18 = 2.
           6. Set bit 1 of `m`'s byte 0x11; if `m`'s byte 0x24 is 0, set it
              to 255 and byte 0x25 to 0x18.
-  6. `Reader_Close?(reader, 0)`.
+  6. `Reader_Close(reader, 0)`.
 
 ### Model_GetChunk (model, reader, type, inMemory) -> chunk
 
 Original: func_08993C80
 
 - **Behaviour:** `model` is not used. If `inMemory` (u8) is 0, return
-  `Reader_ReadChunk?(reader, type, 1)`; otherwise
-  `Reader_FindChunk?(reader, type)`.
+  `PackedFile_ReadChunk(reader, type, 1)`; otherwise
+  `PackedFile_FindChunk(reader, type)`.
 
 ### Model_DropChunk (model, chunk, inMemory)
 
@@ -383,8 +383,8 @@ Original: func_08993CF4
 - **Behaviour:** if bit 2 of `flags` is set, do nothing. Otherwise, in
   this order, for each field that is not 0, call the free function and then
   `Heap_Free(address of the field)`:
-  `textures` (`TextureSet_Free?`), `materials` (`MaterialSet_Free`),
-  `lightRig` (`Lighting_Forget`), `records68` (`Records68_Free?`), `meshes`
+  `textures` (`TextureSet_Free`), `materials` (`MaterialSet_Free`),
+  `lightRig` (`Lighting_Forget`), `records68` (`GridSet_Free`), `meshes`
   (`MeshSet_Free`), `patches` (`PatchSet_Free`), `frames`
   (`FrameList_Free`), `nodes` (`Nodes_Free`), `skins` (`SkinSet_Free`),
   `skinMeshes` (`SkinMeshSet_Free`), `root` (`Frame_Free`), `anim`
@@ -454,7 +454,7 @@ Original: func_089941C8
 
 Original: func_08994204
 
-- **Output:** u32: 0x40, plus `TextureSet_StoredSize?(textures)` if set,
+- **Output:** u32: 0x40, plus `TextureSet_StoredSize(textures)` if set,
   plus `MaterialSet_StoredSize(materials)` if set, plus
   `MeshSet_SavedSize(meshes)` if set, plus `FrameList_StoredSize(frames)`
   if set, plus 0xA0 if `root` is set. The other parts add nothing
@@ -476,12 +476,12 @@ Original: func_08994308
      `patches`, `nodes`, `records68`, `lightRig`, `anim`, `skins` and
      `skinMeshes` to 0 (0x30 and 0x34 are left alone).
   2. Get type 6; if found: `textures` = `Mem_Alloc(0x10)`;
-     `TextureSet_Unpack?(textures, chunk)`; drop.
+     `TextureSet_Unpack(textures, chunk)`; drop.
   3. Get type 3; if found: `materials` = `Mem_Alloc(0x10)`;
      `MaterialSet_Unpack(materials, chunk, textures)`; if its `count` is 0,
      `Heap_Free(address of materials)`; drop.
   4. Get type 0x50; if found: `records68` = `Mem_Alloc(8)`;
-     `Records68_Build?(records68, chunk)`; drop.
+     `GridSet_Build(records68, chunk)`; drop.
   5. Get type 7; if found: `meshes` = `Mem_Alloc(0x10)`;
      `MeshSet_Unpack(meshes, chunk, materials, 0)`; if its `count` is 0,
      `Heap_Free(address of meshes)`; drop.
@@ -510,7 +510,7 @@ Original: func_08994308
   14. If `makeRoot`: `root` = `Heap_Alloc(16, 0xA0)`; `Frame_Init(root,
       none, none, 0x10000, 0, 0, 0)`; if `frames` is not 0,
       `FrameList_AttachRoots(frames, root)`. Otherwise `root` = 0.
-  15. If not `inMemory`, `Reader_Finish?(reader)`.
+  15. If not `inMemory`, `PackedFile_Close(reader)`.
 
 ### Model_Fixup (model, unused, base, makeRoot, applyLights)
 
@@ -522,9 +522,9 @@ Original: func_0899480C
   `makeRoot`, `applyLights`, u8.
 - **Behaviour:** for each field below, only if it is not 0, in this
   order:
-  1. `textures` += `base`; `TextureSet_Load?(textures, base)`.
-  2. `materials`: `table` = 0; if `TextureSet_GetGlobal?()` is not 0,
-     `table` = the `items` of `TextureSet_GetGlobal?()` (called again).
+  1. `textures` += `base`; `TextureSet_Load(textures, base)`.
+  2. `materials`: `table` = 0; if `TextureSet_GetGlobal()` is not 0,
+     `table` = the `items` of `TextureSet_GetGlobal()` (called again).
      Then `materials` += `base`; `MaterialSet_Load(materials, base,
      table)` **[quirk Q-1908]**.
   3. `meshes` += `base`; `MeshSet_Load(meshes, base, 0)`.
@@ -532,7 +532,7 @@ Original: func_0899480C
   5. `frames` += `base`; `NodeList_Relocate(frames, base, 0, 0, 0)`.
   6. `nodes` += `base`; `Nodes_Relocate(nodes, base)`.
   7. `skinMeshes` += `base`; `SkinMeshSet_Load(skinMeshes, base, 0)`.
-  8. `records68` += `base`; `Records68_Load?(records68, base, 0)`.
+  8. `records68` += `base`; `GridSet_Relocate(records68, base, 0)`.
   9. `lightRig` += `base`; `Empty_129(lightRig, base)`; if
      `applyLights`, `Lighting_Apply(lightRig, textures)`.
   10. `anim` += `base`; `Anim_Relocate(anim, base)`.
@@ -548,7 +548,7 @@ Original: func_08994A2C
 - **Behaviour:**
   1. `Lib_MemCopy(out, model, 0x3C)`; `p` = align16(`out` + 0x3C).
   2. If `textures`: `out.textures` = `p` − `base`; `p` =
-     `TextureSet_Store?(textures, p, base)`.
+     `TextureSet_Store(textures, p, base)`.
   3. If `materials`: `out.materials` = `p` − `base`; `p` =
      `MaterialSet_Store(materials, p, base)`.
   4. If `meshes`: `out.meshes` = `p` − `base`; `p` =
@@ -852,17 +852,17 @@ Original: func_08995DAC
 
 - **Description:** writes a frame and its attachments into a save image.
 - **Behaviour:** `p` = `out`.
-  1. If `box`: `Lib_MemCopy(p, box, 0x90)`; `Reloc_Register?(box, p −
+  1. If `box`: `Lib_MemCopy(p, box, 0x90)`; `Reloc_Register(box, p −
      base)`; `p` += 0x90.
-  2. If `player`: `Lib_MemCopy(p, player, 0x20)`; `Reloc_Register?(player,
+  2. If `player`: `Lib_MemCopy(p, player, 0x20)`; `Reloc_Register(player,
      p − base)`; if the player's `anim` is not 0, the copy's `anim` =
-     `Reloc_Lookup?(anim)`; `p` += 0x20.
-  3. If `slots`: `Reloc_Register?(slots, p − base)`; for each `i` <
-     `slotCount`: write `Reloc_Lookup?(slots[i])` at `p`, `p` += 4.
+     `Reloc_Lookup(anim)`; `p` += 0x20.
+  3. If `slots`: `Reloc_Register(slots, p − base)`; for each `i` <
+     `slotCount`: write `Reloc_Lookup(slots[i])` at `p`, `p` += 4.
   4. `p` = align16(`p`). `Lib_MemCopy(p, frame, 0xA0)`. For `parent`,
      `next`, `child`, `box`, `player`, `slots` in this order: if not 0,
-     the copy's field = `Reloc_Lookup?(field)`.
-  5. `Reloc_Register?(frame, p − base)`. Return `p` + 0xA0.
+     the copy's field = `Reloc_Lookup(field)`.
+  5. `Reloc_Register(frame, p − base)`. Return `p` + 0xA0.
 
 ### Frame_Draw (frame, tag, replay, cullIn, alphaIn) -> result
 
@@ -881,7 +881,7 @@ Original: func_08995F80
   2. If `hiddenFrameId` is not 0 and (flags AND 0x3FF) equals it, return 0.
   3. If `replay`: `r` = `cullIn`, `alpha` = `alphaIn`; go to step 6.
   4. `r` = 0x18, `fade` = 255, `alpha` = 255. If `box` is set:
-     1. `d` = 0.0; `r` = `View_TestBox?(mainView, box, 8, world, address of
+     1. `d` = 0.0; `r` = `View_TestBox(mainView, box, 8, world, address of
         d, far)` where `far` is the box's far distance if flag 0x800000 is
         set, else 0.0.
      2. If `r` lacks bit 3, return `r`.
@@ -1051,14 +1051,14 @@ Original: func_08996B34
 
 ## Open questions
 
-- Provisional names used: `Reader_FindChunk?`, `Reader_ReadChunk?`,
-  `Reader_Finish?`, `TextureSet_*?`, `NodeList_Build`,
+- Provisional names used: `PackedFile_FindChunk`, `PackedFile_ReadChunk`,
+  `PackedFile_Close`, `TextureSet_*?`, `NodeList_Build`,
   `NodeList_Relocate`, `NodeList_Pack`, `Records68_*?`, `LightRig_*?`,
-  `View_TestBox?`, the
-  `MatRec_*?` accessors; `Reader_Open?`, `Reader_Close?`, `Reloc_*?`,
+  `View_TestBox`, the
+  `MatRec_*?` accessors; `Reader_Open`, `Reader_Close`, `Reloc_*?`,
   `Lib_QSort?` are reused from other pages.
 - What the 0x68-byte `records68` are.
-- Exact meaning of `View_TestBox?`'s result bits 0x10, 0x20, 0x40, 0x100.
+- Exact meaning of `View_TestBox`'s result bits 0x10, 0x20, 0x40, 0x100.
 - `Frame_Store` registers each frame only after looking up its links, so
   links to frames stored later come out as 0 unless `NodeList_Pack`
   handles that (outside this page).

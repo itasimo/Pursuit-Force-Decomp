@@ -46,14 +46,14 @@ All integers are little-endian. Colours are 32-bit words: bits 0–7 red,
 
 | Operation | Effect |
 |-----------|--------|
-| `Sas_SetVoice?(voice, data, size, loop)` | give a voice its sample data (`size` bytes of VAG ADPCM, no header); `loop` 1 = loop |
+| `Sas_SetVoice(voice, data, size, loop)` | give a voice its sample data (`size` bytes of VAG ADPCM, no header); `loop` 1 = loop |
 | `Sas_SetPitch?(voice, pitch)` | pitch, 0x1000 = 44 100 Hz (maximum 0x1000 here) |
-| `Sas_SetADSR?(voice, mask, a1, a2, r1, r2)` | envelope; this page always passes (0xF, 0x40000000, 0, 0, 0x10000000) |
+| `Sas_SetADSR(voice, mask, a1, a2, r1, r2)` | envelope; this page always passes (0xF, 0x40000000, 0, 0, 0x10000000) |
 | `Sas_SetVolume?(voice, left, right, effectLeft, effectRight)` | volumes, 0x1000 = full |
-| `Sas_SetReverbOn?(dry, wet)` | turn the dry / wet (reverb) paths on (1) or off (0) |
-| `Sas_SetReverbVolume?(left, right)` | reverb return volume, 0x1000 = full |
-| `AudioOut_SetBlockLength?(channel, samples)` | output block length of a channel |
-| `AudioOut_Output?(channel, left, right, buffer)` | play one block of 16-bit stereo at volumes 0–0x8000; blocks until the channel can take it; a null buffer only waits |
+| `Sas_SetReverbOn(dry, wet)` | turn the dry / wet (reverb) paths on (1) or off (0) |
+| `Sas_SetReverbVolume(left, right)` | reverb return volume, 0x1000 = full |
+| `AudioOut_SetBlockLength(channel, samples)` | output block length of a channel |
+| `AudioOut_Output(channel, left, right, buffer)` | play one block of 16-bit stereo at volumes 0–0x8000; blocks until the channel can take it; a null buffer only waits |
 | `Atrac_Decode?(id, buffer, samplesOut, endOut, remainOut)` | decode the next chunk; `samplesOut` = stereo frames written, `endOut` non-zero at the end of a non-looping stream; negative result = error |
 | `Atrac_GetError?(id, out)`, `Atrac_Release?(id)` | read the decoder's internal error; free a decoder |
 | `Thread_Start?(thread, argSize, args)` | start a thread; the thread receives its own **copy** of `argSize` bytes at `args` |
@@ -226,7 +226,7 @@ the alpha is kept and each colour channel halved (rounding down).
 
 **Matrices.** A matrix is 16 f32 in four 16-byte rows; row 3 (offset 0x30)
 is the translation. Transforming a 4-component vector `v` by a matrix `M`
-gives `v.x·row0 + v.y·row1 + v.z·row2 + v.w·row3` (`Vec_Transform?`,
+gives `v.x·row0 + v.y·row1 + v.z·row2 + v.w·row3` (`Mat_TransformVec4`,
 outside this page).
 
 ### Billboard record (0x30 bytes)
@@ -398,15 +398,15 @@ Original: func_089A4E94
   2. **[exact]** `r` = (`level` << 12) / 100 (s32, signed division,
      rounds toward zero). Store `level` in `reverbLevel`.
   3. If `r` > 0 and `reverbOn` is 0: set `reverbOn` to 1 and
-     `Sas_SetReverbOn?(1, 1)`. Otherwise, if `r` is 0 and `reverbOn` is
-     1: set `reverbOn` to 0 and `Sas_SetReverbOn?(1, 0)`.
-  4. `Sas_SetReverbVolume?(r, r)`.
+     `Sas_SetReverbOn(1, 1)`. Otherwise, if `r` is 0 and `reverbOn` is
+     1: set `reverbOn` to 0 and `Sas_SetReverbOn(1, 0)`.
+  4. `Sas_SetReverbVolume(r, r)`.
 
 ### Sound3D_Compute (source, out)
 
 Original: func_089A4F34
 
-- **Behaviour:** `Sound3D_Volumes?(source, listenerPosition, listenerFlat,
+- **Behaviour:** `Sound_Pan3D(source, listenerPosition, listenerFlat,
   out)` (outside this page) and nothing else.
 
 ### Volume_Scale (out, in, factor)
@@ -454,7 +454,7 @@ Original: func_089A5290
 - **Output:** s32, 900 to 1100.
 - **Behaviour:** **[exact]**
   1. `d` = normalised (`position` − `listenerPosition`) (3 components;
-     `Vec_Normalize?`: the zero vector stays zero).
+     `Vec_Normalize`: the zero vector stays zero).
   2. `w` = `listenerVelocity` − `velocity` (3 components).
   3. `p` = ((dot(`w`, `d`) + 540.0) / 540.0) × 1000.0 in f32, in this
      order; `i` = trunc(`p`); `f` = (f32)`i`.
@@ -478,7 +478,7 @@ Original: func_089A5380
      `voice`. If there is none, return (the record stays waiting).
   3. If `rate` is −1, set it to the sample's `defaultRate`.
   4. **[exact]** `r` = `rate`; if flags 0x1000 is clear, `r` =
-     trunc((f32)`rate` × `pitchScale`). `pitch` = `Sound_RateToPitch?(r)`
+     trunc((f32)`rate` × `pitchScale`). `pitch` = `Sound_RateToPitch(r)`
      (outside this page: (`r` << 12) / 44100 unsigned, at most 0x1000).
   5. **[exact]** `s` = the sample's `volume`. Scale it: if flags 0x2 is
      set, by `effectsVolume` × 0.01 when flags 0x1 is also set, else by
@@ -486,8 +486,8 @@ Original: func_089A5380
      scale. If the sample's `group` ≥ 0, `s` = `s` × (the group's volume
      at 0x20). (Each scale is `s` = (f32)vol × 0.01 first, then `s` ×
      that; f32.)
-  6. `Sas_SetVoice?(voice, sample.data, sample.size, 1 if flags 0x10 else
-     0)`; `Sas_SetPitch?(voice, pitch)`; `Sas_SetADSR?(voice, 0xF,
+  6. `Sas_SetVoice(voice, sample.data, sample.size, 1 if flags 0x10 else
+     0)`; `Sas_SetPitch?(voice, pitch)`; `Sas_SetADSR(voice, 0xF,
      0x40000000, 0, 0, 0x10000000)`.
   7. **[exact]** `l` = trunc(U2F(`targetLeft`) × `s`), `rr` =
      trunc(U2F(`targetRight`) × `s`). If flags 0x8 is set:
@@ -540,7 +540,7 @@ Original: func_089A5A08
      `writePos` = 0, `readPos` = 0, `paused` = 0, `held` = 0,
      `stopping` = 0; a 0x6000-byte `ring` and a decode buffer of at least
      0x2000 bytes. `channel` = `number` + 1.
-     `AudioOut_SetBlockLength?(channel, 0x800)`.
+     `AudioOut_SetBlockLength(channel, 0x800)`.
   2. Loop:
      1. If `Event_Take?(events, 0x2)` has 0x2, `paused` = 1. If
         `Event_Take?(events, 0x8)` has 0x8, `held` = 1.
@@ -562,14 +562,14 @@ Original: func_089A5A08
         and becomes 0 if it reaches 0x6000. Then **[exact]** if
         (`writePos` − `readPos`) as u32 > 0x2000 (or `writePos` <
         `readPos` and `writePos` ≥ 0x2000, which the first test already
-        covers): `AudioOut_Output?(channel, volume, volume, ring +
+        covers): `AudioOut_Output(channel, volume, volume, ring +
         readPos)`, `readPos` += 0x2000, wrapping to 0 at 0x6000. At most
         one block is played per pass.
      7. If `stopping`: `fade` = `fade` − 0.1 (f32); if `fade` < 0.0:
         `volume` = 0 and `done` = 1.
      8. Repeat while `done` is 0. (`done` is also the decoder's
         end-of-stream flag written in step 2.5.) **[quirk Q-807]**
-  3. `AudioOut_Output?(channel, volume, volume, none)` (waits for the
+  3. `AudioOut_Output(channel, volume, volume, none)` (waits for the
      channel), then `Thread_Exit?(0)`.
 
 ### Sound_Update ()
@@ -625,7 +625,7 @@ Original: func_089A61B4
 - **Inputs:** `name` (text); `rate` (s32, Hz); `archive` or none.
 - **Output:** s32, the sample index, or −1.
 - **Behaviour:**
-  1. `idx` = `Sample_AllocSlot?()` (outside: first record with `inUse`
+  1. `idx` = `Sound_AllocSlot()` (outside: first record with `inUse`
      0, marked in use). If negative, return −1.
   2. **From an archive:** `Archive_GetEntryInfo(archive, name, info)`
      gives the entry's first sector and `size`. `sectors` = (`size` +
@@ -666,14 +666,14 @@ Original: func_089A64A0
      `resident` = 1; `archive` = `archive`; `Lib_StrCopy(name field,
      name)`.
   3. If `bundleLoaded` is 1, `volatile` is 0 and `permanent` is 1: `p` =
-     `Bundle_FindFile?(name, …)`; `data` = `p`, `volatileData` = none,
+     `Bundle_FindFile(name, …)`; `data` = `p`, `volatileData` = none,
      `archive` = none. If `p` is not 0, return `idx`. (If it is 0 the
      load goes on from the `archive` argument, but the record's
      `archive` field stays none.)
   4. Let `bytes` be the data size rounded up to whole sectors and `both`
      = `volatile` and `permanent` both non-zero. Allocation: if `both`,
      `data` = `Heap_AllocFromEnd(64, bytes)` and `volatileData` =
-     `Volatile_Alloc(bytes, Bank_OnVolatileLost?, record)`; else if
+     `Volatile_Alloc(bytes, Bank_VolatileCallback, record)`; else if
      `permanent`, `data` = `Heap_Alloc(64, bytes)`; else `data` =
      `Heap_AllocFromEnd(64, bytes)`; in these two cases `volatileData` =
      none.
@@ -794,7 +794,7 @@ Original: func_089A7138
 
 - **Behaviour:**
   1. If `absolutePositions` is 0: set the world matrix to the identity
-     (`Matrix_Identity` into a local, `Gfx_SetWorldMatrix?(local, 0,
+     (`Matrix_Identity` into a local, `Gfx_SetWorldMatrix(local, 0,
      1.0)`) and subtract `cameraOrigin` from the `count` (u32) float
      vertices in place.
   2. `Gu_DrawArray(4, 0x19F, count, none, vertices)`.
@@ -837,14 +837,14 @@ Original: func_089A73C8
         height. If `b.angle` = 0.0 (exact compare): c0 = (−`hx`,
         −`hy`), c1 = (`hx`, −`hy`), c2 = (−`hx`, `hy`), c3 = (`hx`,
         `hy`). Otherwise `co` = `Math_Cos?(angle)`, `si` =
-        `Math_Sin?(angle)` (outside this page; vector-unit sine and
+        `Math_Sin(angle)` (outside this page; vector-unit sine and
         cosine of the angle in radians) and, each product rounded to f32
         and combined in this order:
         c0 = (`si`·`hy` − `co`·`hx`, (−(`co`·`hy`)) − `si`·`hx`);
         c1 = (`co`·`hx` + `si`·`hy`, `si`·`hx` + (−(`co`·`hy`)));
         c2 = ((−(`si`·`hy`)) − `co`·`hx`, `co`·`hy` − `si`·`hx`);
         c3 = (`co`·`hx` + (−(`si`·`hy`)), `si`·`hx` + `co`·`hy`).
-     3. Transform each corner by `M` (`Vec_Transform?`), all four
+     3. Transform each corner by `M` (`Mat_TransformVec4`), all four
         first, then add `b`'s position to each (x, y, z), then, if
         `absolutePositions` is 0, subtract `cameraOrigin` from each.
      4. Colour `c` = the halved `b.colour`. Vertices: 0 = (u0, v1, c,
@@ -865,26 +865,26 @@ Original: func_089A7974
 
 - **Description:** builds a node set from loaded node data.
 - **Inputs:** `set`; `source`, the node data (read through a reader:
-  `NodeReader_Init?`, `NodeReader_Matrix?(i)`, `NodeReader_Parent?(i)`,
-  `NodeReader_Value?(i)`, `NodeReader_Done?`, outside this page).
+  `NodeReader_Init?`, `NodeReader_Matrix(i)`, `NodeReader_Parent(i)`,
+  `NodeReader_Value(i)`, `NodeReader_Done?`, outside this page).
 - **Behaviour:**
   1. `NodeReader_Init?(reader, source)`. `count` = the source's node
      count (its first word).
   2. `nodes` = `Heap_Alloc(16, count × 0x110)`.
   3. For `i` from 0 while `i` < `count` (u32): `m` = a copy of the 64
-     bytes of `NodeReader_Matrix?(reader, i)`; `p` =
-     `NodeReader_Parent?(reader, i)`; `Frame_Init(node i, m, p = −1 ?
-     none : node p, p)`; node i's 0x108 = `NodeReader_Value?(reader,
+     bytes of `NodeReader_Matrix(reader, i)`; `p` =
+     `NodeReader_Parent(reader, i)`; `Node_Init(node i, m, p = −1 ?
+     none : node p, p)`; node i's 0x108 = `NodeReader_Value(reader,
      i)`.
-  4. For each node in order: `Node_Update?(node)`, then
-     `Matrix_InvertRigid?(node, node + 0xC0)`.
+  4. For each node in order: `Node_Update(node)`, then
+     `Mat_InverseRigid(node, node + 0xC0)`.
   5. `NodeReader_Done?(reader, 0)`.
 
 ### Nodes_Update (set)
 
 Original: func_089A7B98
 
-- **Behaviour:** `Node_Update?(node)` for each node in order (`count`
+- **Behaviour:** `Node_Update(node)` for each node in order (`count`
   re-read every pass).
 
 ### Nodes_SavedSize (set) -> bytes
@@ -902,11 +902,11 @@ Original: func_089A7C14
   1. `destination.count` = `set.count`; `destination.nodes` =
      `destination` + 0x10.
   2. For `i` from 0 while `i` < `destination.count`: with `p` = node i's
-     parent index, `Frame_Init(destination node i, address of source node
+     parent index, `Node_Init(destination node i, address of source node
      i's 0x80, p = −1 ? none : destination node p, p)`; destination node
      i's 0x108 = source node i's 0x108.
-  3. For each destination node: `Node_Update?`, then
-     `Matrix_InvertRigid?(node, node + 0xC0)`.
+  3. For each destination node: `Node_Update`, then
+     `Mat_InverseRigid(node, node + 0xC0)`.
   4. Return `destination` + 0x10 + `set.count` × 0x110. The pointers
      written are absolute addresses (see `Nodes_Relocate`).
 
@@ -914,7 +914,7 @@ Original: func_089A7C14
 
 Original: func_089A7D50
 
-- **Behaviour:** for each node `i`: `Pose_SetBone?(target, i, address of
+- **Behaviour:** for each node `i`: `Pose_GetBoneMatrix(target, i, address of
   node i's 0x80)` (outside this page).
 
 ### Nodes_Relocate (set, delta)
@@ -1138,18 +1138,18 @@ Original: func_089AC7B0
 ## Open questions
 
 - Outside functions named here provisionally: `Stream_Open`,
-  `Sample_AllocSlot?`, `Bank_AllocSlot?`, `Bank_OnVolatileLost?`,
-  `Sound_RateToPitch?`, `Sound3D_Volumes?`, `Archive_GetEntryInfo`,
-  `Bundle_FindFile?`, `Lib_StrNCopy?`, `Lib_QSort?`, `Vec_Normalize?`,
-  `Vec_Transform?`, `Math_Sin?`, `Math_Cos?`, `Gfx_SetWorldMatrix?`,
-  `Gfx_AllocFloatVertices?`, `Frame_Init`, `Node_Update?`,
-  `Matrix_InvertRigid?`, `NodeReader_…?`, `Pose_SetBone?`, the mixer
+  `Sound_AllocSlot`, `Bank_AllocSlot?`, `Bank_VolatileCallback`,
+  `Sound_RateToPitch`, `Sound_Pan3D`, `Archive_GetEntryInfo`,
+  `Bundle_FindFile`, `Lib_StrNCopy?`, `Lib_QSort?`, `Vec_Normalize`,
+  `Mat_TransformVec4`, `Math_Sin`, `Math_Cos?`, `Gfx_SetWorldMatrix`,
+  `Gfx_AllocFloatVertices?`, `Node_Init`, `Node_Update`,
+  `Mat_InverseRigid`, `NodeReader_…?`, `Pose_GetBoneMatrix`, the mixer
   thread that consumes the pending masks, and who sets event bits 0x8 /
   0x10 of a stream and `option5`.
 - `Lib_QSort?` is not stable: the start order of sounds with equal
   priority depends on its algorithm. It must be specified with the C
   library page.
-- `Matrix_Multiply` and `Vec_Transform?` are written with the vector
+- `Matrix_Multiply` and `Mat_TransformVec4` are written with the vector
   unit; the row-vector reading above follows the usual PSP library
   convention and should be confirmed on the running game (a billboard
   must face the camera). The vector unit's sine, cosine, square root and

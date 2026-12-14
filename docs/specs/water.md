@@ -51,7 +51,7 @@ byte offset in the table; physics.md numbers the same slots as offset ÷ 8.
 | terrainHitFlag | u8 | 0 | set to 1 by `Water_Relocate` |
 | lastQueryLine, lastQueryColumn | s32, s32 | −1, −1 | set by `Water_HeightAt` (see there) |
 | lastQueryRow | pointer | 0 | the row record used by the last successful `Water_HeightAt` |
-| randomState | u32 | | the state word of the table random generator used by `WaterGrid_RandomizeRow` (`Rand_TableFloat?`, outside this page) |
+| randomState | u32 | | the state word of the table random generator used by `WaterGrid_RandomizeRow` (`Rng_PoolFloat2`, outside this page) |
 
 The names `terrainOption…`, `terrainTolerance` and `terrainHitFlag` are
 those of collision.md (where their setters are).
@@ -535,7 +535,7 @@ Original: func_08977FA4
   1. For line k from `kFrom` to `kTo` inclusive: for i from
      `section.lineStart[k]` to `section.lineEnd[k]` (end re-read):
      **[exact]** cell i of line k of row `slot` gets height
-     (`Rand_TableFloat?(randomState)` − 0.5) × `amplitude`. One random
+     (`Rng_PoolFloat2(randomState)` − 0.5) × `amplitude`. One random
      draw per cell in this order.
 
 ### WaterGrid_ZeroJunctionLow (mainGrid, mainSlot, branchGrid, branchSlot, offset)
@@ -1319,7 +1319,7 @@ Original: func_0897D208
 
 ## Open questions
 
-- Outside this page (provisional names): `Rand_TableFloat?` (returns the
+- Outside this page (provisional names): `Rng_PoolFloat2` (returns the
   next float from a 256-entry table and advances its state word),
   `Surface_NextFrame`, `Surface_BeginDraw`, `Surface_EndDraw`,
   `Surface_DrawAll`, `Surface_DrawInRect`, `Shape_ZeroTwoOutputs?`,

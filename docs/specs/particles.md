@@ -39,21 +39,21 @@ All integers are little-endian. "Vector" means four f32 (x, y, z, w),
 | `Mesh_Draw`, `MeshSet_Get` | see [meshes.md](meshes.md) |
 | `PatchSet_Get` | see [math.md](math.md) |
 | `Texture_BitsPerPixel` | see [platform.md](platform.md) |
-| `Gfx_SetWorldMatrix?(m, cameraRelative, scale)` | sets the model matrix (as on [audio-draw.md](audio-draw.md)) |
-| `Rng_PoolFloat?(rng)` | next float in [0, 1) from the shared 256-entry random pool, using `rng`'s own cursor (a u32): if cursor + 1 ≥ 256 the cursor is first reduced to its low 8 bits; the result is pool[cursor], then the cursor goes up by 1 |
+| `Gfx_SetWorldMatrix(m, cameraRelative, scale)` | sets the model matrix (as on [audio-draw.md](audio-draw.md)) |
+| `Rng_PoolFloat(rng)` | next float in [0, 1) from the shared 256-entry random pool, using `rng`'s own cursor (a u32): if cursor + 1 ≥ 256 the cursor is first reduced to its low 8 bits; the result is pool[cursor], then the cursor goes up by 1 |
 | `Gfx_AllocQuadVertices?(out, count)` | takes room for `count` quads (0x60 bytes each: four float vertices) from the frame's vertex memory and stores its address in `*out` |
-| `View_BoxVisible?(view, min, max, 0, 0, 0.0)` | tests the axis-aligned box `min`–`max` against the view; the result's bit 0x8 means the box is (at least partly) visible |
-| `Lib_ConstructArray?(array, count, size, constructor)` | C++ array construction: calls `constructor` on each of `count` elements of `size` bytes |
-| `Chunk_Find?(file, type)` | finds the chunk of a loaded effect file with the given type; returns its 16-byte chunk header (0x00: data offset from the file base, 0x08: type, 0x0C: version) or none |
-| `Reader_Open?(reader, chunk)`, `Reader_Close?(reader, 0)` | a 12-byte record reader over a chunk: `Reader_Open?` makes the chunk itself the record; closing with 0 frees nothing |
+| `View_BoxVisible(view, min, max, 0, 0, 0.0)` | tests the axis-aligned box `min`–`max` against the view; the result's bit 0x8 means the box is (at least partly) visible |
+| `Lib_ConstructArray(array, count, size, constructor)` | C++ array construction: calls `constructor` on each of `count` elements of `size` bytes |
+| `Chunk_Find(file, type)` | finds the chunk of a loaded effect file with the given type; returns its 16-byte chunk header (0x00: data offset from the file base, 0x08: type, 0x0C: version) or none |
+| `Reader_Open(reader, chunk)`, `Reader_Close(reader, 0)` | a 12-byte record reader over a chunk: `Reader_Open` makes the chunk itself the record; closing with 0 frees nothing |
 | `LightRec_*?(reader, i)` | read fields of a light chunk (layout below) |
 | `NodeRec_*?(reader, i)` | read fields of node record `i` of a node chunk (layout below) |
 | `Frame_Init(node, matrix, parent, id, childCount, kind, flag)`, `Frame_SetFadeFar(node, f)`, `Frame_SetFadeStart(node, f)` | set up a scene node object (0xA0 bytes); `Frame_Init` also creates its child table (field 0x9C, capacity byte 0x92), bounds block (field 0x98, 0x80 bytes) and extra block (field 0x94, 0x20 bytes) as its kind needs. `Frame_SetFadeFar` stores into the bounds block's 0x80 and sets/clears a node flag; `Frame_SetFadeStart` stores into the bounds block's 0x84; both do nothing without a bounds block. |
 | `Frame_StoredSize(node)`, `Frame_Store(node, dest, base) -> end`, `Frame_Load(node, delta, arg, 0)` | per-node packing helpers of the model code |
-| `Reloc_Register?(object, offset)` | records (object, offset) in the packing relocation table if it has room |
-| `Grid_AddNode?(grid, node, cell)`, `Grid_CellIndex?(grid, cx, cz)`, `Grid_CellOf?(grid, x, z, cxOut, czOut)`, `Grid_CellPtr?(grid, index)`, `Grid_CellAtXZ?(grid, cx, cz)` | visibility grid helpers (see the grid entries for what this page relies on) |
+| `Reloc_Register(object, offset)` | records (object, offset) in the packing relocation table if it has room |
+| `Grid_AddNode(grid, node, cell)`, `Grid_CellIndex(grid, cx, cz)`, `Grid_CellOf(grid, x, z, cxOut, czOut)`, `Grid_CellPtr(grid, index)`, `Grid_CellAtXZ(grid, cx, cz)` | visibility grid helpers (see the grid entries for what this page relies on) |
 | `Effect_Release`, `Effect_Stop`, `Effect_Reset`, `Effect_EmitBurst`, `Effect_Update`, `Effect_Rebuild(e, 1)`, `Effect_Start(e, index, params, a, 1, b, c, d, e2) -> ok`, `Emitter_Emit(...)` | methods of the 0xD0-byte emitter record (outside this page) |
-| `EffectLib_Release?(lib)`, `EffectLib_Bind?(lib, lib)`, `EffectLib_RegisterBuckets?(lib)` | effect library helpers; `EffectLib_RegisterBuckets?` calls `Particles_AddBucket` for the library's textures |
+| `EffectLib_Release(lib)`, `EffectLib_Bind(lib, lib)`, `EffectLib_RegisterBuckets(lib)` | effect library helpers; `EffectLib_RegisterBuckets` calls `Particles_AddBucket` for the library's textures |
 
 ### PAK archive object (0x3C bytes)
 
@@ -104,17 +104,17 @@ set" records of [game-data.md](game-data.md)):
 | 0x78, 0x7C | f32 | fog near, fog far |
 | 0x80 | u32 | specular colour of light 1 (0xFFFFFFFF when the chunk has fewer than 5 entries) |
 
-**Light chunk** (read through `Reader_Open?`; the reader's record is the
+**Light chunk** (read through `Reader_Open`; the reader's record is the
 chunk itself):
 
 | Offset | Type | Accessor | Meaning |
 |--------|------|----------|---------|
 | 0x00 | u32 | (read directly) | count of light records |
-| 0x04, 0x08, 0x0C, 0x10 | f32 | `LightRec_ValueA?`, `LightRec_ValueB?`, `LightRec_ValueC?`, `LightRec_ValueD?` | copied to light set 0x64…0x70 |
-| 0x14 | u8 | `LightRec_FogOn?` | fog switch |
-| 0x15, 0x16, 0x17 | u8 | `LightRec_FogColour?` | returns 0xFF000000 + (byte 0x17 << 16) + (byte 0x16 << 8) + byte 0x15 |
-| 0x18, 0x1C | f32 | `LightRec_FogNear?`, `LightRec_FogFar?` | |
-| 0x20 + 0x20·i | record i | | 0x00/0x04/0x08 f32 red, green, blue (`LightRec_Red?`, `_Green?`, `_Blue?`); 0x0C/0x10/0x14 f32 direction (`LightRec_DirX?`, `_DirY?`, `_DirZ?`); 0x18 u8 on (`LightRec_On?`) |
+| 0x04, 0x08, 0x0C, 0x10 | f32 | `LightRec_ValueA`, `LightRec_ValueB`, `LightRec_ValueC`, `LightRec_ValueD` | copied to light set 0x64…0x70 |
+| 0x14 | u8 | `LightRec_FogOn` | fog switch |
+| 0x15, 0x16, 0x17 | u8 | `LightRec_FogColour` | returns 0xFF000000 + (byte 0x17 << 16) + (byte 0x16 << 8) + byte 0x15 |
+| 0x18, 0x1C | f32 | `LightRec_FogNear`, `LightRec_FogFar` | |
+| 0x20 + 0x20·i | record i | | 0x00/0x04/0x08 f32 red, green, blue (`LightRec_Red`, `_Green?`, `_Blue?`); 0x0C/0x10/0x14 f32 direction (`LightRec_DirX`, `_DirY?`, `_DirZ?`); 0x18 u8 on (`LightRec_On`) |
 
 ### Potentially visible set (PVS)
 
@@ -169,17 +169,17 @@ visible, 0x25 u8 boundsValid, 0x2C u32.
 
 | Offset | Type | Accessor | Meaning |
 |--------|------|----------|---------|
-| 0x00 | matrix | `NodeRec_Matrix?` (returns the address) | local matrix |
-| 0x40 | s32 | `NodeRec_Parent?` | parent node index, −1 = root |
-| 0x44 | s32 | `NodeRec_Type?` | 1, 4, 5, 7 or other |
-| 0x48 | s32 | `NodeRec_Id?` | passed to `Frame_Init` |
-| 0x4C/0x50, 0x54/0x58, 0x5C/0x60 | f32 pairs | `NodeRec_RangeX?`, `_RangeY?`, `_RangeZ?` | box: x0/x1, y0/y1, z0/z1 |
-| 0x64 | s32 | `NodeRec_ChildCount?` | |
-| 0x68 + 4·k | s32 | `NodeRec_Child?(i, k)` | object index of child k, −1 = none |
-| 0x78 | s32 | `NodeRec_Group?` | visibility grid number, negative = none |
-| 0x7C | s32 | `NodeRec_Cell?` | cell index in that grid, negative = outside |
-| 0x80, 0x82, 0x84, 0x86 | u16 | `NodeRec_Word80?` … `NodeRec_Word86?` | copied to the extra block; bit 0 of 0x86 is `Frame_Init`'s flag |
-| 0x88, 0x8C | f32 | `NodeRec_ValueB?` (0x88), `NodeRec_ValueA?` (0x8C) | |
+| 0x00 | matrix | `NodeRec_Matrix` (returns the address) | local matrix |
+| 0x40 | s32 | `NodeRec_Parent` | parent node index, −1 = root |
+| 0x44 | s32 | `NodeRec_Type` | 1, 4, 5, 7 or other |
+| 0x48 | s32 | `NodeRec_Id` | passed to `Frame_Init` |
+| 0x4C/0x50, 0x54/0x58, 0x5C/0x60 | f32 pairs | `NodeRec_RangeX`, `_RangeY?`, `_RangeZ?` | box: x0/x1, y0/y1, z0/z1 |
+| 0x64 | s32 | `NodeRec_ChildCount` | |
+| 0x68 + 4·k | s32 | `NodeRec_Child(i, k)` | object index of child k, −1 = none |
+| 0x78 | s32 | `NodeRec_Group` | visibility grid number, negative = none |
+| 0x7C | s32 | `NodeRec_Cell` | cell index in that grid, negative = outside |
+| 0x80, 0x82, 0x84, 0x86 | u16 | `NodeRec_Word80` … `NodeRec_Word86` | copied to the extra block; bit 0 of 0x86 is `Frame_Init`'s flag |
+| 0x88, 0x8C | f32 | `NodeRec_ValueB` (0x88), `NodeRec_ValueA` (0x8C) | |
 
 Node list (0x10 bytes): 0x00 u32 count, 0x04 ptr to `count` node
 pointers (when packed: an offset), 0x08–0x0F not used here.
@@ -213,7 +213,7 @@ Palette view (8 bytes): 0x00 s16 `is256` (1: 256 entries, 0: 16),
 | effectNotifyHook | function or none | cleared by `Particles_Create`; `Effect_Notify` ([effects-text.md](effects-text.md)) calls it when set |
 | timeStep | f32 | `frameTime` at `Particles_Create` time; the time step of particle lifetimes |
 | emitterTag | u32 | set by the emitter code before it spawns; copied into each new particle |
-| particleRng | random cursor | the cursor `Rng_PoolFloat?` uses for particles |
+| particleRng | random cursor | the cursor `Rng_PoolFloat` uses for particles |
 | quadBufferSprites | static billboard records | room for the billboards of one bucket |
 | frameRate, frameTime | f32 | see [startup.md](startup.md) |
 
@@ -301,7 +301,7 @@ Original: func_08996BCC
      16, round it up to the next one.
   3. `offset` = `end` − `base` − 0xA0 (u32). For each index `i` from 0
      while below the list's count (u32, re-read): add
-     `Frame_StoredSize(node i)` to `offset`; `Reloc_Register?(node i, offset)`;
+     `Frame_StoredSize(node i)` to `offset`; `Reloc_Register(node i, offset)`;
      store `offset` in pointer slot `i` of the copy (at `dest` + 0x10 +
      4·i).
   4. For each index from 0 while below the count (re-read):
@@ -333,56 +333,56 @@ Original: func_08996DB0
   or none; `extra`, a pointer stored in each node's extra block.
 - **Reads / changes:** the list, the new nodes, the grids; heap.
 - **Behaviour:** **[exact]** call order:
-  1. `Reader_Open?(reader, chunk)`. `list.count` = the chunk's u32 at 0.
+  1. `Reader_Open(reader, chunk)`. `list.count` = the chunk's u32 at 0.
      `list.nodes` = `Heap_Alloc(16, count × 4)` (not cleared).
   2. For each node index `i` from 0 while below `list.count` (u32,
      re-read):
-     1. `p` = `NodeRec_Parent?(i)`. Parent node = `list.nodes[p]` if
+     1. `p` = `NodeRec_Parent(i)`. Parent node = `list.nodes[p]` if
         `p` ≠ −1, else none. (No check that `p` < `i`; see Q-2013.)
-     2. `type` = `NodeRec_Type?(i)`; `kind` = 2 for type 4, 1 for type 1,
+     2. `type` = `NodeRec_Type(i)`; `kind` = 2 for type 4, 1 for type 1,
         4 for type 7, 3 for type 5, else 0.
-     3. Copy the 16 floats of `NodeRec_Matrix?(i)` into a local matrix.
-        `n` = `NodeRec_ChildCount?(i)`.
+     3. Copy the 16 floats of `NodeRec_Matrix(i)` into a local matrix.
+        `n` = `NodeRec_ChildCount(i)`.
      4. `list.nodes[i]` = `Heap_Alloc(16, 0xA0)`. `Frame_Init(node,
-        local matrix, parent node, NodeRec_Id?(i), n, kind,
-        NodeRec_Word86?(i) AND 1)`.
+        local matrix, parent node, NodeRec_Id(i), n, kind,
+        NodeRec_Word86(i) AND 1)`.
      5. If `n` > 0: for `k` from 0 while `k` < `n` (signed):
-        `idx` = `NodeRec_Child?(i, k)`. If `idx` = −1 the object is none.
+        `idx` = `NodeRec_Child(i, k)`. If `idx` = −1 the object is none.
         Otherwise: for type 1, 7 or 5, the object is `MeshSet_Get(meshes,
         idx)` if `meshes` is set, else none; for type 4,
         `PatchSet_Get(patches, idx)` if `patches` is set, else none; any
         other type: none. Then, only if `k` is below the node's u8 at
         0x92, store the object in the node's child table slot `k`.
      6. If the node's bounds block (field 0x98) is set: read
-        `NodeRec_RangeX?`, `_RangeY?`, `_RangeZ?` into (x0, x1), (y0, y1),
+        `NodeRec_RangeX`, `_RangeY?`, `_RangeZ?` into (x0, x1), (y0, y1),
         (z0, z1); write eight vectors into the block, w = 1.0 each, in
         this order: (x0,y0,z0), (x1,y0,z0), (x1,y1,z0), (x0,y1,z0),
         (x0,y0,z1), (x1,y0,z1), (x1,y1,z1), (x0,y1,z1). Then
-        `Frame_SetFadeFar(node, NodeRec_ValueA?(i))` and
-        `Frame_SetFadeStart(node, NodeRec_ValueB?(i))`.
+        `Frame_SetFadeFar(node, NodeRec_ValueA(i))` and
+        `Frame_SetFadeStart(node, NodeRec_ValueB(i))`.
      7. If the node's extra block (field 0x94) is set: 0x00 = `extra`;
-        u16 0x04, 0x06, 0x08, 0x0A = `NodeRec_Word80?`, `82?`, `84?`,
+        u16 0x04, 0x06, 0x08, 0x0A = `NodeRec_Word80`, `82?`, `84?`,
         `86?`; u16 0x0C = 0; u16 0x0E = the value just stored at 0x06;
         f32 0x10 = float of the u16 at 0x08; f32 0x14 = 1.0; u16 0x18 =
-        0. Then again `Frame_SetFadeFar(node, NodeRec_ValueA?(i))` and
-        `Frame_SetFadeStart(node, NodeRec_ValueB?(i))`.
+        0. Then again `Frame_SetFadeFar(node, NodeRec_ValueA(i))` and
+        `Frame_SetFadeStart(node, NodeRec_ValueB(i))`.
   3. If `grids` is set, for each grid number `g` from 0 while below
      `grids.count` (signed, re-read):
      1. `cells` = cols × rows of grid `g` (s32 product). `marks` =
         `Mem_Alloc(cells)`; set its `cells` bytes to 0.
      2. `inCells` = 0, `outside` = 0. For each node record `i` (count
-        re-read from the chunk): if `NodeRec_Parent?(i)` = −1 and
-        `NodeRec_Group?(i)` = `g`: if `NodeRec_Cell?(i)` ≥ 0, add 1 to
-        `inCells` and set `marks[NodeRec_Cell?(i)]` to 1; else add 1 to
+        re-read from the chunk): if `NodeRec_Parent(i)` = −1 and
+        `NodeRec_Group(i)` = `g`: if `NodeRec_Cell(i)` ≥ 0, add 1 to
+        `inCells` and set `marks[NodeRec_Cell(i)]` to 1; else add 1 to
         `outside`.
      3. `used` = number of non-zero bytes among the `cells` marks.
         `Heap_Free(address of marks)`.
      4. `Grid_Setup(grid g, used, inCells, outside, 0x80)`.
   4. If `grids` is set, for each node `i` from 0 while below
      `list.count`: if the node's word at 0x80 is 0: `g` =
-     `NodeRec_Group?(i)`, `c` = `NodeRec_Cell?(i)`; if `g` ≥ 0,
-     `Grid_AddNode?(grid g, node, c)`.
-  5. `Reader_Close?(reader, 0)`.
+     `NodeRec_Group(i)`, `c` = `NodeRec_Cell(i)`; if `g` ≥ 0,
+     `Grid_AddNode(grid g, node, c)`.
+  5. `Reader_Close(reader, 0)`.
 
 ### Lighting_Forget (slot)
 
@@ -427,31 +427,31 @@ Original: func_08997808
 
 - **Description:** fills a light set from a model's light chunk.
 - **Behaviour:** **[exact]** (all float arithmetic f32):
-  1. `Reader_Open?(reader, chunk)`. `set.count` = chunk count.
+  1. `Reader_Open(reader, chunk)`. `set.count` = chunk count.
   2. "Byte of `c`" below means: `x` = `c` × 255.0 if `c` < 1.0, else
      255.0; truncate `x` toward zero to s32 and keep its low 8 bits.
      A colour is 0xFF000000 + (byte of blue << 16) + (byte of green <<
      8) + byte of red.
   3. If `set.count` ≥ 5 (unsigned): `set` word 0x80 = the colour of
-     light record 4 (`LightRec_Red?(4)`, `_Green?(4)`, `_Blue?(4)`, read in
+     light record 4 (`LightRec_Red(4)`, `_Green?(4)`, `_Blue?(4)`, read in
      that order); `set.count` = 4. **[quirk Q-2012]** Otherwise word 0x80
      = 0xFFFFFFFF.
   4. For `i` from 0 while below `set.count` (re-read): read red, green,
      blue of record `i` (in that order), store the colour in entry `i`
-     colour; entry `i` direction = `LightRec_DirX?(i)`, `_DirY?(i)`,
-     `_DirZ?(i)`; entry `i` `on` = `LightRec_On?(i)`.
-  5. Words 0x64, 0x68, 0x6C, 0x70 = `LightRec_ValueA?`, `LightRec_ValueB?`, `LightRec_ValueC?`, `LightRec_ValueD?`.
-  6. If `LightRec_FogOn?` is non-zero: 0x74 = `LightRec_FogColour?`,
-     0x78 = `LightRec_FogNear?`, 0x7C = `LightRec_FogFar?`. Otherwise
+     colour; entry `i` direction = `LightRec_DirX(i)`, `_DirY?(i)`,
+     `_DirZ?(i)`; entry `i` `on` = `LightRec_On(i)`.
+  5. Words 0x64, 0x68, 0x6C, 0x70 = `LightRec_ValueA`, `LightRec_ValueB`, `LightRec_ValueC`, `LightRec_ValueD`.
+  6. If `LightRec_FogOn` is non-zero: 0x74 = `LightRec_FogColour`,
+     0x78 = `LightRec_FogNear`, 0x7C = `LightRec_FogFar`. Otherwise
      0x74 = 0, 0x78 = 0.0, 0x7C = 0.0.
-  7. `Reader_Close?(reader, 0)`.
+  7. `Reader_Close(reader, 0)`.
 
 ### SceneLights_Construct ()
 
 Original: func_08997B34
 
 - **Description:** a static constructor run before the program starts.
-- **Behaviour:** `Lib_ConstructArray?(sceneLights, 4, 0x30,
+- **Behaviour:** `Lib_ConstructArray(sceneLights, 4, 0x30,
   Light_Construct)`.
 
 ### Pvs_Load (file)
@@ -660,7 +660,7 @@ Original: func_089989E8
 - **Reads / changes:** the particle; `particleRng` (up to 9 draws);
   `frameRate`, `frameTime`, `emitterTag`.
 - **Behaviour:** **[exact]**: f32 arithmetic in the order written; `r`
-  is `Rng_PoolFloat?(particleRng)`, drawn exactly where named; `d` is the
+  is `Rng_PoolFloat(particleRng)`, drawn exactly where named; `d` is the
   definition.
   1. prev = next = free link = 0; alive = 1; definition, `dynamic`,
      `emitter` stored; copy the 4 floats of `position` and of
@@ -877,7 +877,7 @@ Original: func_0899A564
 - **Inputs:** `free`, u8.
 - **Behaviour:** for each `libTable` slot below `libCapacity`
   (re-read): if set: if the library's word 0x54 bit 0 is set,
-  `EffectLib_Release?(lib)`; then if `free` is non-zero
+  `EffectLib_Release(lib)`; then if `free` is non-zero
   `Heap_Free(address of the slot)`, else the slot = none.
 
 ### EffectLibs_Find (id) -> slot
@@ -899,7 +899,7 @@ Original: func_0899A688
 Original: func_0899A6C8
 
 - **Behaviour:** if `slot` < `libCapacity` (unsigned): slot = `lib`;
-  `EffectLib_Bind?(lib, lib)`; `EffectLib_RegisterBuckets?(lib)`;
+  `EffectLib_Bind(lib, lib)`; `EffectLib_RegisterBuckets(lib)`;
   `lib`.0x58 = `slot`; return `slot`. Otherwise return 0xFFFFFFFF.
 
 ### Particles_ReleaseEmitters ()
@@ -976,7 +976,7 @@ Original: func_0899AD20
   loaded effect file into two static set slots: `slotA` points into the
   file, `slotB` is a heap copy.
 - **Behaviour:** **[exact]**
-  1. `chunk` = `Chunk_Find?(file, 0x34)`. If it is set and its version
+  1. `chunk` = `Chunk_Find(file, 0x34)`. If it is set and its version
      (0x0C) is not 1, `Lib_Printf("Particle_Handler::ProcessPosEffects:
      Incorrect Version!\n")` and treat it as none.
   2. If none: `staticCounts[slotA]` = 0, `staticSets[slotA]` = none,
@@ -1078,7 +1078,7 @@ Original: func_0899B528
      `Material_Apply(defaultMaterial)`; `Render_SetBlend(1)`;
      `Render_SetDepthWrite(0)`; `Render_SetClipPlanes(1)`;
      `Render_SetDepthFunc(7)`; `Material_SetBlendFunc(material, 0, 2, 3,
-     0, 0)`; `additive` = 0. `Gfx_SetWorldMatrix?(identity, 1, 1.0)`.
+     0, 0)`; `additive` = 0. `Gfx_SetWorldMatrix(identity, 1, 1.0)`.
   2. For each bucket (below `bucketCount`, re-read) whose head is set:
      1. If its key is 1 and `additive` is 0:
         `Material_SetBlendFunc(material, 0, 2, 10, 0, −1)`, `additive` =
@@ -1207,18 +1207,18 @@ Original: func_0899CF48
 - **Behaviour:** **[exact]**
   1. If `camera` is none, return. `gridCameraPos` = the camera position
      (4 floats at camera + 0x80).
-  2. `Grid_CellOf?(grid, pos.x, pos.z, cx, cz)`; `Grid_CellPtr?(grid,
-     Grid_CellIndex?(grid, cx, cz))` (result unused).
+  2. `Grid_CellOf(grid, pos.x, pos.z, cx, cz)`; `Grid_CellPtr(grid,
+     Grid_CellIndex(grid, cx, cz))` (result unused).
   3. `r` = trunc(`mainView`.0xE8 / cellSize) + 1. `visibleCount` = 0.
   4. For `x` from `cx` − `r` to `cx` + `r` and, inside, `z` from `cz` −
-     `r` to `cz` + `r` (inclusive, signed): `c` = `Grid_CellAtXZ?(grid,
-     x, z)`; if set and `View_BoxVisible?(mainView, c.min, c.max, 0, 0,
+     `r` to `cz` + `r` (inclusive, signed): `c` = `Grid_CellAtXZ(grid,
+     x, z)`; if set and `View_BoxVisible(mainView, c.min, c.max, 0, 0,
      0.0)` has bit 0x8: `c.visible` = 1 and, if `visibleCount` <
      `visibleCapacity`, append `c` to `visible`.
   5. `pvs` = `Pvs_Current()`. If set and its cell count (u16) > 0: for
      `i` from 0 while < `visibleCount` (re-read): keep cell `i` if some
      pair `k` (k below the u16 count, re-read) has grid id equal to
-     `grid.id` and `Grid_CellPtr?(grid, pair cell index)` = cell `i`.
+     `grid.id` and `Grid_CellPtr(grid, pair cell index)` = cell `i`.
      Otherwise remove it: `visibleCount` −= 1, cell `i` = the last cell,
      and look at index `i` again.
 
@@ -1298,14 +1298,14 @@ Original: func_0899CF48
 
 ## Open questions
 
-- Outside functions named here provisionally: `Rng_PoolFloat?`,
-  `Gfx_AllocQuadVertices?`, `View_BoxVisible?`, `Lib_ConstructArray?`,
-  `Chunk_Find?`, `Reader_Open?`, `Reader_Close?`, the `LightRec_*?` and
+- Outside functions named here provisionally: `Rng_PoolFloat`,
+  `Gfx_AllocQuadVertices?`, `View_BoxVisible`, `Lib_ConstructArray`,
+  `Chunk_Find`, `Reader_Open`, `Reader_Close`, the `LightRec_*?` and
   `NodeRec_*?` accessors, `Frame_Init`, `Frame_SetFadeFar`,
   `Frame_SetFadeStart`, `Frame_StoredSize`, `Frame_Store`, `Frame_Load`,
-  `Reloc_Register?`, the `Grid_*?` helpers, the `Emitter_*?` methods,
-  the `EffectLib_*?` helpers, `Gfx_SetWorldMatrix?`.
-- What `View_BoxVisible?`'s other result bits mean, and the emitter record
+  `Reloc_Register`, the `Grid_*?` helpers, the `Emitter_*?` methods,
+  the `EffectLib_*?` helpers, `Gfx_SetWorldMatrix`.
+- What `View_BoxVisible`'s other result bits mean, and the emitter record
   as a whole (0xD0 bytes), belong to the emitter and view pages.
 - Who reads `sunSpecular` (written as three bytes; maybe read as part of
   a word)?

@@ -78,9 +78,9 @@ byte to read. Functions that take "the cursor" read and advance it.
 ### Glow record (0x48 bytes, in the glow chunk)
 
 The glow data handed to `GlowSet_Load` is a chunk read through the packed
-reader of [meshes.md](meshes.md) (`Reader_Open?`). The chunk's first u32
+reader of [meshes.md](meshes.md) (`Reader_Open`). The chunk's first u32
 is the record count; record `i` starts at chunk + 0x10 + `i` × 0x48
-(`Reader_Record?(reader, i)`).
+(`Reader_Record(reader, i)`).
 
 | Offset | Type | Meaning |
 |--------|------|---------|
@@ -103,7 +103,7 @@ Other bytes are not read on this page.
 
 | Offset | Type | Meaning |
 |--------|------|---------|
-| 0x00 | ptr | link to the next glow in a draw-grid cell (written by `Grid_AddGlow?`) |
+| 0x00 | ptr | link to the next glow in a draw-grid cell (written by `Grid_AddGlow`) |
 | 0x04 | ptr | method table (the glow class, below) |
 | 0x08 | ptr | the glow's group |
 | 0x0C | ptr | the model node the glow follows, or none. The node's 4×4 matrix (row-major, row vectors) is at node + 0x40; its id is the u32 at node + 0x8C, low 10 bits. |
@@ -548,7 +548,7 @@ Original: func_089917E8
   u32, records in the chunk; `model`, or none.
 - **Reads / changes:** the group; allocates the glow array.
 - **Behaviour:**
-  1. `rec` = `Reader_Record?(reader, recordIndex)`.
+  1. `rec` = `Reader_Record(reader, recordIndex)`.
   2. Set: id = `rec` u32 0x30; mode = `rec` u32 0x34 (low byte).
   3. **[exact]** Rates, in this order, each a single-precision division:
      rate[0] = 1.0 ÷ `rec` 0x38; rate[2] = 1.0 ÷ `rec` 0x3C; rate[1] =
@@ -558,11 +558,11 @@ Original: func_089917E8
      0.0; phase = 3; count = 0. Intensity is **not** set
      (**[quirk Q-1806]**).
   5. For each `i` from 0 while `i` < `recordCount` (unsigned): with `r` =
-     `Reader_Record?(reader, i)`, count it (count + 1) if `i` equals
+     `Reader_Record(reader, i)`, count it (count + 1) if `i` equals
      `recordIndex`, or if `r` type (0x34) is 2 and `r` u32 0x30 equals
      `recordIndex`. The group's own record counts, so every group has
      one more glow than it has glow records (**[quirk Q-1807]**).
-  6. Create the glow array: `Rt_ArrayNew?(count, 0x30, Glow_Construct?,
+  6. Create the glow array: `Rt_ArrayNew(count, 0x30, Glow_Construct?,
      none, Rt_Alloc16?, none, none)`, the C++ runtime's array creation:
      it allocates count × 0x30 bytes plus a 16-byte runtime header with
      `Heap_Alloc(16, …)`, sets each glow's method table to the glow class,
@@ -685,7 +685,7 @@ Original: func_08991DEC
 - **Output:** the address just after what was written.
 - **Behaviour:**
   1. Copy the 0x30-byte group to `dest` (`Lib_MemCopy`).
-  2. `Reloc_Register?(group, dest − base)` ([meshes.md](meshes.md)).
+  2. `Reloc_Register(group, dest − base)` ([meshes.md](meshes.md)).
   3. `p` = `dest` + 0x30. Set the copy's glow array field to `p` −
      `base`.
   4. If the group's glow array is not none: for each glow `i` < count
@@ -723,7 +723,7 @@ Original: func_08991F98
 - **Inputs:** `set`; `source`, the chunk handed to the packed reader;
   `model`, or none.
 - **Behaviour:**
-  1. `Reader_Open?(local reader, source)`. `total` = the chunk's first
+  1. `Reader_Open(local reader, source)`. `total` = the chunk's first
      u32 (read once). Set the set's count to 0.
   2. For each `i` < `total`: if record `i`'s type is not 2, count + 1.
   3. Groups = `Mem_Alloc(count × 4)` (not checked).
@@ -731,7 +731,7 @@ Original: func_08991F98
      counting from 0): `groups[k]` = `Mem_Alloc(0x30)`;
      `GlowGroup_Init(groups[k], i, reader, total, model)`.
   5. Loaded = 1; sorted = 0; model field = `model`.
-  6. `Reader_Close?(reader, 0)`.
+  6. `Reader_Close(reader, 0)`.
 
 ### GlowSet_Relocate (set, delta, model)
 
@@ -929,8 +929,8 @@ Original: func_08992C6C
   under it.
 - **Behaviour:**
   1. Work out `x`, `z` as in `GlowBuckets_Fill` step 2.1.
-  2. `cell` = `Grid_CellAt?(grid, x, z)` (s32, negative when outside).
-  3. If `cell` ≥ 0, `Grid_AddGlow?(grid, cell, glow)` (pushes the glow on
+  2. `cell` = `Grid_CellAt(grid, x, z)` (s32, negative when outside).
+  3. If `cell` ≥ 0, `Grid_AddGlow(grid, cell, glow)` (pushes the glow on
      the cell's list through the glow's link field).
 
 ### Glow_Rebind (glow, model)
@@ -951,8 +951,8 @@ Original: func_08992D64
 - **Behaviour:**
   1. Copy the 0x30 bytes to `dest`.
   2. If the glow's group is not none, the copy's group =
-     `Reloc_Lookup?(group)`. If its node is not none, the copy's node =
-     `Reloc_Lookup?(node)` (0 if not registered).
+     `Reloc_Lookup(group)`. If its node is not none, the copy's node =
+     `Reloc_Lookup(node)` (0 if not registered).
   3. Return `dest` + 0x30. (`base` is not used.)
 
 ### FontFace_Release (face)
@@ -1085,12 +1085,12 @@ Original: func_089931C8
 
 - Outside this page, provisional names: `IniPair_Init` (creates a pair:
   next none, key and value copied into new `Mem_AllocFromEnd` blocks),
-  `Reader_Record?` (record `i` of the packed reader's chunk),
-  `Rt_ArrayNew?`, `Rt_ArrayDelete?`, `Rt_Alloc16?`, `Rt_FreeBlock?` (C++
+  `Reader_Record` (record `i` of the packed reader's chunk),
+  `Rt_ArrayNew`, `Rt_ArrayDelete?`, `Rt_Alloc16?`, `Rt_FreeBlock?` (C++
   runtime array helpers and their allocation callbacks), `Glow_Construct?`
   (sets a glow's method table), `FrameList_FindById`, `Glow_Render`,
-  `Grid_CellAt?`, `Grid_AddGlow?`. `Reader_Open?`, `Reader_Close?`,
-  `Reloc_Register?`, `Reloc_Lookup?` are those of [meshes.md](meshes.md).
+  `Grid_CellAt`, `Grid_AddGlow`. `Reader_Open`, `Reader_Close`,
+  `Reloc_Register`, `Reloc_Lookup` are those of [meshes.md](meshes.md).
 - The provisional names that [startup.md](startup.md),
   [states.md](states.md) and [game-data.md](game-data.md) use for the
   config-table functions are mapped to the entries of this page in the

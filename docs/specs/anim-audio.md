@@ -124,10 +124,10 @@ model loader (outside this page):
 - **key source**: u32 track count at 0x00, s32 length in frames at 0x04,
   u32 at 0x0C (copied to animation 0x14). From 0x10, for each track in
   turn: a u32 key count, then that many 0x44-byte source keys.
-  `AnimSource_KeyCount?(source, track)` and
-  `AnimSource_Keys?(source, track, 0)` find a track's count and first key.
+  `AnimSource_KeyCount(source, track)` and
+  `AnimSource_Keys(source, track, 0)` find a track's count and first key.
 - **curve source** (optional): from 0x10, for each track: a u32 count, then
-  that many 8-byte points; `AnimSource_Curve?(source, track, 0)` finds a
+  that many 8-byte points; `AnimSource_Curve(source, track, 0)` finds a
   track's first point.
 - **event source** (optional): u32 count at 0x00, events (layout as above)
   from 0x10.
@@ -338,7 +338,7 @@ Original: func_089A00A8
 - **Behaviour:**
   1. If the track's `format` is 0, call
      `AnimTrack_SamplePackedMatrix(anim, matrixOut, track, time)`;
-     otherwise `AnimTrack_SampleFloatMatrix?(anim, matrixOut, track,
+     otherwise `AnimTrack_SampleFloatMatrix(anim, matrixOut, track,
      time)`.
 
 ### AnimTrack_SampleFloatPose (anim, poseOut, keys, keyCount, time)
@@ -613,7 +613,7 @@ Original: func_089A1838
   1. Set `events` and `eventCount` to 0.
   2. `trackCount` = the source's track count; `length` = the source's s32
      length converted to f32; field 0x14 = the source's word at 0x0C.
-  3. `total` = the sum of `AnimSource_KeyCount?(keySource, i)` for each
+  3. `total` = the sum of `AnimSource_KeyCount(keySource, i)` for each
      `i` below `trackCount` (re-read each pass).
   4. If `format` is 0, the key size is 0x10 and
      `size = trackCount × 0x10 + total × 0x10`; otherwise the key size is
@@ -624,10 +624,10 @@ Original: func_089A1838
      at `tracks + trackCount × 0x10`; curve storage at
      `tracks + curveOffset` if `curveSource` is not 0, else 0.
   7. For each track `i` (count re-read): `n` =
-     `AnimSource_KeyCount?(keySource, i)`, `src` =
-     `AnimSource_Keys?(keySource, i, 0)`, `curve` =
-     `AnimSource_Curve?(curveSource, i, 0)` if there is a curve source,
-     else 0; `AnimTrack_Build?(track i, key storage, src, n, format,
+     `AnimSource_KeyCount(keySource, i)`, `src` =
+     `AnimSource_Keys(keySource, i, 0)`, `curve` =
+     `AnimSource_Curve(curveSource, i, 0)` if there is a curve source,
+     else 0; `AnimTrack_Build(track i, key storage, src, n, format,
      curve storage, curve)`. Advance key storage by key size × `n`; if
      there is a curve source, advance curve storage by `n × 8`.
   8. If `eventSource` is not 0: `n` = its count (u32). If `n` is not 0,
@@ -1050,7 +1050,7 @@ Original: func_089A39D4
      0; else `groups` = 0. `groupCount` = the argument.
   6. `pitchMask`, `volumeMask`, `keyOnMask`, `keyOffMask`, `unknownE4`,
      `endFlags` = 0.
-  7. Reserve the output channels (`AudioLib_Init?`); channel 0: 1024
+  7. Reserve the output channels (`Wave_Init`); channel 0: 1024
      samples per block, channels 1 and 2: 256; all stereo.
   8. Initialise the voice hardware for 256-sample blocks. If that fails,
      return (no mixer, no bounce buffer).
@@ -1072,7 +1072,7 @@ Original: func_089A3D54
      that is not 0, `SoundGroup_Free(entry)` then `Heap_Free(address of
      the entry)`; then `Heap_Free(address of groups)`.
   4. `Heap_Free(address of sounds)`, `Heap_Free(address of banks)`;
-     release the output channels (`AudioLib_Shutdown?`).
+     release the output channels (`Wave_Shutdown`).
 
 ### Sound_Flush ()
 
@@ -1099,7 +1099,7 @@ Original: func_089A3FA8
      out).
   2. For each stream in use (`inUse` = 1): clear its event flag, set bit
      0x2.
-  3. `AudioLib_Pause?(0x10)`.
+  3. `Wave_Start(0x10)`.
 
 ### Audio_ResumeAll ()
 
@@ -1109,7 +1109,7 @@ Original: func_089A404C
   1. If `paused` is 0, return. Set it to 0.
   2. For each stream in use: set bit 0x4 of its event flag (not cleared
      first).
-  3. `AudioLib_Resume?()`.
+  3. `Wave_Stop()`.
 
 ### Sound_Destroy (sound)
 
@@ -1156,13 +1156,13 @@ Original: func_089A436C
 - **Behaviour:**
   1. If `paused` is non-zero:
      1. Find the first of the 8 wave players whose status is not 1
-        (`WavePlayer_Status?`). If none, return −1.
+        (`WavePlayer_Status`). If none, return −1.
      2. **[exact]** `v = sound.volume`; if `sound.group` ≥ 0, `v = v ×
         group volume`. `a = v × 127.0`. `l` = truncation of (`a` ×
         (f32(`left`) × 2^−12)); `r` likewise with `right`. The category
         volume settings are not applied **[quirk Q-706]**.
-     3. `WavePlayer_Start?(player, sound.data, sound.size, 1 if loop else
-        2)`, `WavePlayer_SetVolume?(player, l, r)`. Return −1.
+     3. `WavePlayer_Load(player, sound.data, sound.size, 1 if loop else
+        2)`, `WavePlayer_Play(player, l, r)`. Return −1.
   2. Otherwise `c = Channel_FindFree()`; if −1, return −1.
   3. Fill channel `c`: `sound`; `voice` = −1; `priority` = 0; `rate` =
      the sound's `rate`; `flags` = 0x10 if `loop` else 0; `left`,
@@ -1270,17 +1270,17 @@ Original: func_089A4764
 
 ## Open questions
 
-- Outside this page and named provisionally: `AnimTrack_SampleFloatMatrix?`,
-  `AnimTrack_Build?`, `AnimSource_KeyCount?`, `AnimSource_Keys?`,
-  `AnimSource_Curve?`, `Quat_Slerp?`, `Quat_Multiply?`, `Quat_ToMatrix?`,
+- Outside this page and named provisionally: `AnimTrack_SampleFloatMatrix`,
+  `AnimTrack_Build`, `AnimSource_KeyCount`, `AnimSource_Keys`,
+  `AnimSource_Curve`, `Quat_Slerp?`, `Quat_Multiply?`, `Quat_ToMatrix?`,
   `Pose_ToMatrix?`, `Pose_Blend?`, `Pose_SetIdentity?` (VFPU code: their
   exact approximations belong to their own entries), `Vec2_Normalize?`,
   `Vec2_NormalizeLength?`, `Math_SinVfpu?`, `Math_CosVfpu?`,
   `Math_ACosVfpu?`, `Lib_ExpF?`, `Archive_GetEntryLocation?`,
   `Channel_AllocVoice?`, `Audio_Update?`, `Stream_Thread?`,
-  `WavePlayer_Status?`, `WavePlayer_Start?`, `WavePlayer_SetVolume?`,
-  `AudioLib_Init?`, `AudioLib_Shutdown?`, `AudioLib_Pause?`,
-  `AudioLib_Resume?`, `Audio_SetMusicVolume`, `Audio_SetEffectsVolume?`,
+  `WavePlayer_Status`, `WavePlayer_Load`, `WavePlayer_Play`,
+  `Wave_Init`, `Wave_Shutdown`, `Wave_Start`,
+  `Wave_Stop`, `Audio_SetMusicVolume`, `Audio_SetEffectsVolume?`,
   `Audio_SetSpeechVolume?`.
 - The per-voice pitch and volume tables hold 28 entries while the masks
   have 32 bits: either the game never uses voices 28–31, or their entries

@@ -89,20 +89,20 @@ bits are dropped, no rounding).
 | `Gu_Color(c)` | material colour for all components |
 | `Gu_BoneMatrix(index, m)` | bone matrix `index` = the 12 values of rows 0–3, columns 0–2 of the 4×4 float matrix `m` |
 | `Gu_DrawArray(prim, vtype, count, indices, vertices)` | draw (prim 3 = triangle list) |
-| `Gfx_SetWorldMatrix?(m, cameraRelative, scale)` | the model matrix, its 3×3 part scaled by `scale` |
+| `Gfx_SetWorldMatrix(m, cameraRelative, scale)` | the model matrix, its 3×3 part scaled by `scale` |
 | `Gfx_AllocRectVertices?(out, n)` / `Gfx_DrawRects(v, n, z)` | 2D rectangles (the names used in [states.md](states.md)) |
-| `VertexFormat_Write?(format, buffer, index, morph, vertex)` | packs one generic vertex (below) into vertex `index` of morph target `morph` of `buffer`, in the layout of `format` |
-| `VertexFormat_Read?(format, buffer, index, morph, vertex)` | the reverse: unpacks it into a generic vertex |
+| `VertexFormat_Write(format, buffer, index, morph, vertex)` | packs one generic vertex (below) into vertex `index` of morph target `morph` of `buffer`, in the layout of `format` |
+| `VertexFormat_Read(format, buffer, index, morph, vertex)` | the reverse: unpacks it into a generic vertex |
 | `Vec3_Add?`, `Vec3_Sub?(out, a, b)` (= `a` − `b`), `Vec3_Scale?(out, v, s)`, `Vec3_Cross?(out, a, b)`, `Vec3_Length?(v)`, `Vec3_Normalize?(out, v)` (zero vector if the length is 0) | the vector helpers of the neighbouring page (VFPU, 3 components; they store 4 floats) |
-| `Reader_Open?`, `Reader_Close?` | the packed-file reader of `Model_Load` ([startup.md](startup.md)); the reader's first word is the address of the chunk data |
-| `Reloc_Register?(address, offset)`, `Reloc_Lookup?(address)` | the save-time pointer table of [platform.md](platform.md) |
+| `Reader_Open`, `Reader_Close` | the packed-file reader of `Model_Load` ([startup.md](startup.md)); the reader's first word is the address of the chunk data |
+| `Reloc_Register(address, offset)`, `Reloc_Lookup(address)` | the save-time pointer table of [platform.md](platform.md) |
 
 `VertexFormat_Init` is on [platform.md](platform.md); the format object
 (0x0C bytes: stride, flags, GE vertex type) is described there.
 
 ### Generic vertex (0x44 bytes)
 
-The unpacked form every builder fills and `VertexFormat_Write?` packs.
+The unpacked form every builder fills and `VertexFormat_Write` packs.
 
 | Offset | Type | Meaning |
 |--------|------|---------|
@@ -149,7 +149,7 @@ The morph-target count is (format flags >> 4) AND 0xF.
 
 Strip (8 bytes): u32 `count` (vertices) at 0x00, ptr `data` at 0x04 (its
 own copy of the vertices, already in the mesh's vertex format, all morph
-targets interleaved as `VertexFormat_Write?` lays them out).
+targets interleaved as `VertexFormat_Write` lays them out).
 
 ### Mesh set and skin-mesh set (16 bytes allocated)
 
@@ -374,7 +374,7 @@ Original: func_089AE8C4
   `patchIndex`; `indices`, 16 u16 vertex indices; `format`, the vertex
   format; `vertexData`, the group's packed vertices.
 - **Behaviour:** **[exact]**:
-  1. For `k` = 0 to 15: `VertexFormat_Read?(format, vertexData,
+  1. For `k` = 0 to 15: `VertexFormat_Read(format, vertexData,
      indices[k], 0, cp[k])` into a local grid of 16 generic vertices; cp[r
      × 4 + c] is row `r`, column `c`.
   2. Edge lengths (each one `Vec3_Length?(Vec3_Sub?(next, current))` of
@@ -391,7 +391,7 @@ Original: func_089AE8C4
   5. `du` = float(truncate((`uMax` + `uMin`) × 0.5)), `dv` likewise
      (truncation toward zero to an integer, then back to float). Subtract
      `du` from every U and `dv` from every V.
-  6. For `k` = 0 to 15: `VertexFormat_Write?(format, buffers[patchIndex],
+  6. For `k` = 0 to 15: `VertexFormat_Write(format, buffers[patchIndex],
      k, 0, cp[k])`.
 
 ### PatchSet_Unpack (set, source, materials, flags)
@@ -404,7 +404,7 @@ Original: func_089AED80
   `materials`, the material table; `flags`, u32 (bit 1: passed on as
   `tint`).
 - **Behaviour:** **[exact]**:
-  1. `Reader_Open?(reader, source)`. `set.count` = the chunk's first u32;
+  1. `Reader_Open(reader, source)`. `set.count` = the chunk's first u32;
      `set.items` = `Mem_Alloc(count × 4)`.
   2. `tint` = 1 if `flags` AND 2, else 0. `m` = 0.0 (set once, before
      the loop). **[quirk Q-1002]**
@@ -435,7 +435,7 @@ Original: func_089AED80
         `PatchMesh_Build(item, verts, patches, p, n, materials, rf,
         tint)`; then `item`'s f32 at 0x08 = `m`.
      6. `Heap_Free(&verts)`, `Heap_Free(&patches)`.
-  4. `Reader_Close?(reader, 0)`.
+  4. `Reader_Close(reader, 0)`.
 
 ### SkinSet_Free (set)
 
@@ -451,17 +451,17 @@ Original: func_089AF9EC
 
 - **Description:** builds a skin set from chunk type 9.
 - **Behaviour:**
-  1. `Reader_Open?(reader, source)`; `set.count` = the chunk's first u32.
+  1. `Reader_Open(reader, source)`; `set.count` = the chunk's first u32.
   2. Debug print `Num Skins: %d\n` with the count.
   3. `set.skins` = `Mem_Alloc(count × 0x24)`. For each `i`:
-     `Skin_Build(&skins[i], SkinRec?(reader, i), materials)`.
-  4. `Reader_Close?(reader, 0)`.
+     `Skin_Build(&skins[i], SkinRec_Get(reader, i), materials)`.
+  4. `Reader_Close(reader, 0)`.
 
 ### SkinSet_Draw (set, skeleton, matrix)
 
 Original: func_089AFACC
 
-- **Behaviour:** if `matrix` is not 0, `Gfx_SetWorldMatrix?(matrix, 1,
+- **Behaviour:** if `matrix` is not 0, `Gfx_SetWorldMatrix(matrix, 1,
   1.0)`. Then `Skin_Draw(&skins[i], skeleton, 0)` for each skin in order.
 
 ### Skin_CountMaterials (skin, record) -> count
@@ -495,7 +495,7 @@ Original: func_089AFC9C
 Original: func_089AFCA4
 
 - **Behaviour:** **[exact]**:
-  1. If `matrix` is not 0, `Gfx_SetWorldMatrix?(matrix, 1, 1.0)`.
+  1. If `matrix` is not 0, `Gfx_SetWorldMatrix(matrix, 1, 1.0)`.
   2. For `k` from 0 while `k` < `boneCount` (re-read each time): `m` =
      the matrix at 0xC0 of bone record `bones[k]`. If `scale` = 1.0,
      `Gu_BoneMatrix(k, m)`. Otherwise build a copy whose rows 0–2 have
@@ -523,7 +523,7 @@ Original: func_089AFE78
      `scale` unless `scale` ≤ 1.0), normal v[3..5], colour 0xFFFFFFFF,
      U, V = v[10], v[11]; the 8 weights 0.0, then weight[`j`] = v[14 + `j`]
      for `j` < `boneCount` **[quirk Q-1005]**;
-     `VertexFormat_Write?(format, vertices, i, 0, vertex)`.
+     `VertexFormat_Write(format, vertices, i, 0, vertex)`.
   5. `batches` = `Heap_Alloc(16, batchCount × 12)`. For each batch `b`:
      `indexCount` = 3 × `Skin_CountTriangles(skin, record, b)` (u16);
      `indices` = `Heap_Alloc(16, indexCount × 2)`; `material` =
@@ -684,7 +684,7 @@ Original: func_089B0D98
      `temp` = `Mem_AllocFromEnd(vertexCount × stride)`; `submeshCount` =
      `used`.
   4. For `m` < `morphCount`, for `v` < `vertexCount`:
-     `VertexFormat_Write?(format, temp, v, m, vertices[m × vertexCount +
+     `VertexFormat_Write(format, temp, v, m, vertices[m × vertexCount +
      v])`.
   5. `scale` = 1.0, `morph` = 1.0.
   6. `s` = 0. For each `k` < `materials.count` that the groups use:
@@ -716,7 +716,7 @@ Original: func_089B1134
      **[quirk Q-1013]**
   3. Write 0x17000000 OR `light`, 0x1C000001, 0x1D000000 OR `cull`; set
      the list position.
-  4. If `matrix` is not 0, `Gfx_SetWorldMatrix?(matrix, 1, scale)`.
+  4. If `matrix` is not 0, `Gfx_SetWorldMatrix(matrix, 1, scale)`.
   5. `Submesh_Draw(submesh, format, flags, option)` for each submesh.
   6. Write 0x17000000, 0x1C000000, 0x1D000000.
 
@@ -730,7 +730,7 @@ Original: func_089B12FC
      as in `Mesh_Draw`. `saved` = `depthWrite`.
   2. Write 0xE7000001; the morph words exactly as `Mesh_Draw` step 2;
      0x17000000, 0x1C000000 OR `clip`, 0x1D000000 OR `cull`.
-  3. If `matrix` is not 0, `Gfx_SetWorldMatrix?(matrix, 1, scale)`.
+  3. If `matrix` is not 0, `Gfx_SetWorldMatrix(matrix, 1, scale)`.
   4. `Submesh_DrawGlow(submesh, format, flags, option, level)` for each.
   5. Write 0x1C000000, 0x1D000000, 0xE7000000 OR (1 if `saved` is 0,
      else 0).
@@ -743,7 +743,7 @@ Original: func_089B14FC
   1. `min` = (100000, 100000, 100000), `max` = (−100000, −100000,
      −100000).
   2. For each submesh, strip and vertex `i` < `count`:
-     `VertexFormat_Read?(format, data, i, 0, v)`; `p` = v.position ×
+     `VertexFormat_Read(format, data, i, 0, v)`; `p` = v.position ×
      `scale` (each component); per component: `min` = `p` unless `min` <
      `p`; `max` = `p` if `max` ≤ `p`.
   3. `out` = `Vec3_Scale?(Vec3_Add?(min, max), 0.5)`.
@@ -807,9 +807,9 @@ Original: func_089B1DB8
   1. Copy the 16 set bytes to `out`; `p` = `out` + 0x10.
   2. If `items` is set and `count` > 0: for each mesh, `p` =
      `Mesh_Save(mesh, p, base)`. Then at `p` write, for each `i`,
-     `Reloc_Lookup?(items[i])`; `Reloc_Register?(items, p − base)`; `p` +=
+     `Reloc_Lookup(items[i])`; `Reloc_Register(items, p − base)`; `p` +=
      `count` × 4; `p` = align16(`p`).
-  3. If `items` is set, the copy's `items` = `Reloc_Lookup?(items)`.
+  3. If `items` is set, the copy's `items` = `Reloc_Lookup(items)`.
      Return `p`.
 
 ### MeshSet_Load (set, base, materials)
@@ -827,7 +827,7 @@ Original: func_089B1FA4
 - **Behaviour:** **[exact]**:
   1. `sum` = (0, 0, 0).
   2. For each submesh and strip, for `i` from 2 while `i` < `count`: read
-     vertices `i` − 2, `i` − 1, `i` (`VertexFormat_Read?`, morph 0); their
+     vertices `i` − 2, `i` − 1, `i` (`VertexFormat_Read`, morph 0); their
      positions × `scale` are `A`, `B`, `C`. `n` =
      `Vec3_Normalize?(Vec3_Cross?(C − A, B − A))`; `sum` = `sum` + `n`.
      **[quirk Q-1008]**
@@ -841,19 +841,19 @@ Original: func_089B2224
   at `out`; addresses become offsets from `base`.
 - **Behaviour:** **[exact]**, `p` = `out`:
   1. For each submesh with `strips` set, each strip:
-     `Reloc_Register?(data, p − base)`; copy `count` × stride bytes; `p`
+     `Reloc_Register(data, p − base)`; copy `count` × stride bytes; `p`
      += that; `p` = align4(`p`).
-  2. For each submesh with `strips` set: `Reloc_Register?(strips, p −
+  2. For each submesh with `strips` set: `Reloc_Register(strips, p −
      base)`; copy `stripCount` × 8 bytes; in the copy, each strip whose
-     `data` is set gets `Reloc_Lookup?(data)`; `p` += `stripCount` × 8.
-  3. For each submesh with `list` set: `Reloc_Register?(list, p − base)`;
+     `data` is set gets `Reloc_Lookup(data)`; `p` += `stripCount` × 8.
+  3. For each submesh with `list` set: `Reloc_Register(list, p − base)`;
      copy `Submesh_ListSize` bytes; `p` += that.
-  4. `Reloc_Register?(submeshes, p − base)` (even if 0). For each
+  4. `Reloc_Register(submeshes, p − base)` (even if 0). For each
      submesh: copy its 16 bytes; in the copy replace a set `material`,
-     `strips`, `list` with `Reloc_Lookup?` of it; `p` += 16.
-  5. `p` = align16(`p`); copy the 0x20-byte mesh; `Reloc_Register?(mesh,
+     `strips`, `list` with `Reloc_Lookup` of it; `p` += 16.
+  5. `p` = align16(`p`); copy the 0x20-byte mesh; `Reloc_Register(mesh,
      p − base)`; if `submeshes` is set the copy's field =
-     `Reloc_Lookup?(submeshes)`. Return `p` + 0x20.
+     `Reloc_Lookup(submeshes)`. Return `p` + 0x20.
   The lists are copied unchanged (absolute addresses); `Mesh_Load` fixes
   them.
 
@@ -865,8 +865,8 @@ Original: func_089B255C
 - **Inputs:** `flags`: bits 0 and 1 are passed to `Mesh_Build` as two
   extra values it never reads.
 - **Behaviour:** **[exact]**:
-  1. `Reader_Open?(reader, source)`; `set.count` = the chunk's first u32.
-     If 0: `Reader_Close?(reader, 0)` and return (`items` is not
+  1. `Reader_Open(reader, source)`; `set.count` = the chunk's first u32.
+     If 0: `Reader_Close(reader, 0)` and return (`items` is not
      written).
   2. `set.items` = `Mem_Alloc(count × 4)`. `m` = 0.0 once.
      **[quirk Q-1002]**
@@ -891,7 +891,7 @@ Original: func_089B255C
         groups, g, n, t, materials, rf)`; `scale` = `m`.
      6. `Heap_Free(&verts)`; `Heap_Free` of each group's indices; then
         `Heap_Free(&groups)`.
-  4. `Reader_Close?(reader, 0)`.
+  4. `Reader_Close(reader, 0)`.
 
 ### SkinMeshSet_Free (set)
 
@@ -905,7 +905,7 @@ Original: func_089B2D00
 
 Original: func_089B2D8C
 
-- **Behaviour:** if `matrix` is not 0, `Gfx_SetWorldMatrix?(matrix, 1,
+- **Behaviour:** if `matrix` is not 0, `Gfx_SetWorldMatrix(matrix, 1,
   1.0)`. Then `SkinMesh_Draw(item, skeleton, 0, option)` for each item.
 
 ### SkinMeshSet_Load (set, base, materials)
@@ -919,7 +919,7 @@ Original: func_089B2E30
 Original: func_089B2EDC
 
 - **Behaviour:** **[exact]**:
-  1. `Reader_Open?(reader, source)`; `set.count` = the first u32;
+  1. `Reader_Open(reader, source)`; `set.count` = the first u32;
      `set.items` = `Mem_Alloc(count × 4)`.
   2. One scale for the whole set: `m` = 0.0; for every record, its six
      bound values in order: if |v| > `m`, `m` = |v|. If `m` ≤ 1.0, `m` =
@@ -933,13 +933,13 @@ Original: func_089B2EDC
         the material adjustment is: if the index is not −1, set the flags
         byte of `materials.entries[index]` to 0 (no check for 0).
         **[quirk Q-1010]**
-     3. Call the record's "word 3" accessor (`SkinMeshRec_Unknown?`) and
+     3. Call the record's "word 3" accessor (`SkinMeshRec_Word0C`) and
         ignore the result.
      4. `mesh` = `Heap_Alloc(16, 0x28)` → `items[r]`.
         `SkinMesh_Build(mesh, verts, skinInfo, groups, g, n, materials,
         0)`; `scale` = `m`.
      5. Free `verts`, each group's indices, `groups`.
-  4. `Reader_Close?(reader, 0)`.
+  4. `Reader_Close(reader, 0)`.
 
 ### SkinSubmesh_Init (sub, material, stripCount)
 
@@ -1008,7 +1008,7 @@ Original: func_089B3948
   4. `submeshes` = `Mem_Alloc(used × 16)`; `submeshCount` = `used`;
      `temp` = `Mem_AllocFromEnd(vertexCount × stride)`; `vertexCount`
      field = `vertexCount`.
-  5. `VertexFormat_Write?(format, temp, v, 0, vertices[v])` for each `v`.
+  5. `VertexFormat_Write(format, temp, v, 0, vertices[v])` for each `v`.
   6. `scale` = 1.0.
   7. For each `k` < `materials.count` used by the groups (null entries
      included, **[quirk Q-1010]**): `SkinSubmesh_Init`,
@@ -1029,7 +1029,7 @@ Original: func_089B3D04
 
 - **Behaviour:** **[exact]**:
   1. Write 0x17000001, 0x1C000000, 0x1D000001.
-  2. If `matrix` is not 0, `Gfx_SetWorldMatrix?(matrix, 1, 1.0)`.
+  2. If `matrix` is not 0, `Gfx_SetWorldMatrix(matrix, 1, 1.0)`.
   3. Write 0x2A000000; then for each `k` < `boneCount`: `m` = the matrix
      at 0x40 of bone record `bones[k]`; for rows 0, 1, 2, columns 0, 1, 2:
      0x2B000000 OR Float24(m[row][col] × `scale`) (VFPU product), then for
@@ -1110,11 +1110,11 @@ Original: func_089B3F7C
 
 - Functions outside this page, provisional names: `Model_Unpack` (the
   caller of the four `*_Unpack` functions), `PatchMesh_Build`,
-  `Gfx_SetWorldMatrix?`, `VertexFormat_Write?`, `VertexFormat_Read?`,
+  `Gfx_SetWorldMatrix`, `VertexFormat_Write`, `VertexFormat_Read`,
   `Gu_BoneMatrix`, `Gu_DrawArray`, `Gu_FrontFace`, `Gu_StencilOp`,
   `Gu_StencilFunc`, `Gu_BlendFunc`, `Gu_Enable`, `Gu_Disable`,
   `Gu_Color`, the `Vec3_*?` helpers, the packed-record accessors
-  (`MeshRec_*?`, `PatchRec_*?`, `SkinRec?`, `SkinMeshRec_*?`), and
+  (`MeshRec_*?`, `PatchRec_*?`, `SkinRec_Get`, `SkinMeshRec_*?`), and
   `defaultMaterial?`, `mirrorFaces?`.
 - The `Vec3_*?` helpers store 4 floats; the fourth value written to
   `out` by `Mesh_GetBoundsCentre`, `Mesh_GetBoundsSize` and

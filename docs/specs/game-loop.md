@@ -85,7 +85,7 @@ Original: func_08845F90
 - **Inputs:** the argument count and list.
 - **Output:** the result of `Game_Run` (always 0).
 - **Behaviour:** **[exact]** order:
-  1. Call `Sys_EarlyInit?`.
+  1. Call `Sys_EarlyInit`.
   2. Allow the current thread to use the PSP's vector unit (PSP only; the
      PC engine does nothing here).
   3. Print the ten banner lines below to the debug output, one print per
@@ -138,7 +138,7 @@ Original: func_08845E08
   9. Set the "game started" flag to 1.
   10. Load `Data\GameData.inp`, then `Data\Missions.inp`, then
       `Data\Race.inp`.
-  11. Call `Heap_DebugHook` with (0, 0), then `Frame_Begin?` with 0.
+  11. Call `Heap_DebugHook` with (0, 0), then `Bundle_Release` with 0 (it forgets the static data bundle without freeing it; step 15 frees it).
   12. Run frames: call `StateMachine_StepFrame`; while it returns non-zero,
       let the platform process its events (on the PSP: power and exit
       callbacks) and call it again.

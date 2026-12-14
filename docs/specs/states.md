@@ -65,7 +65,7 @@ that moment.
 | effectTimer, effectLength | f32, f32 | a pair of timers: `Frame_Start` counts `effectTimer` down while `effectLength` is above 0. `InGame_Enter` sets both to 0.0, `MissionResult_Enter` to 0.3 |
 | frameFlagA | u8 | set to 0 by `InGame_Enter`, to 1 by `MissionResult_Enter` |
 | resultShown | u8 | set to 0 by `InGame_Enter`, to 1 by `MissionResult_Enter`; while it is non-zero the pause menu cannot be closed (see `Paused_LateUpdate`) |
-| mainView | pointer | the main view (camera and screen) object. Offset 0xE0: clear colour (u32, set by `View_SetClearColour?`). Offset 0xD4: screen width (u32). Offset 0xF0: pointer to an object whose bytes 0x80–0x8F are a 4-float position used while a cutscene plays |
+| mainView | pointer | the main view (camera and screen) object. Offset 0xE0: clear colour (u32, set by `View_SetClearColour`). Offset 0xD4: screen width (u32). Offset 0xF0: pointer to an object whose bytes 0x80–0x8F are a 4-float position used while a cutscene plays |
 | presentFlag | u8 | a byte read by `Render_EndFrame`; `LevelUnload_Update` sets it to 0 |
 
 ### Game globals used here
@@ -202,7 +202,7 @@ Original: func_088F5F60
 - **Behaviour:** **[exact]** order:
   1. Set `frameFlagA` to 0, `effectLength` to 0.0, `effectTimer` to 0.0 and
      `resultShown` to 0.
-  2. `View_SetClearColour?(mainView, 0xFF000000)`.
+  2. `View_SetClearColour(mainView, 0xFF000000)`.
   3. `Heap_DebugHook(0, 0)` (does nothing).
   4. `Audio_ResumeAll()`.
 
@@ -300,11 +300,11 @@ Original: func_088F5FBC
      function's remembered setting stays 1.
   4. `Particles_Render(first pass)`, `Effects_DrawD?()`,
      `Effects_DrawPass?(first pass)`, `Hud_Draw?()`, `Effects_DrawE?()`.
-  5. If `second`: `View_SetFog?(mainView, 0.5, 500.0, 4096.0)`, clear the
+  5. If `second`: `View_SetRanges(mainView, 0.5, 500.0, 4096.0)`, clear the
      depth buffer (`Gu_Clear(4)`), `Particles_Render(second pass)`,
      `Effects_DrawPass?(second pass)`.
   6. `Vehicles_DrawLate?()`.
-  7. If `second`: `View_SetFog?(mainView, 5.0, 500.0, 4096.0)`.
+  7. If `second`: `View_SetRanges(mainView, 5.0, 500.0, 4096.0)`.
   8. `Cutscene_Draw?()`.
   9. If `noOverlay` is 0, call `GameMode_DrawOverlay?()`.
   10. If the `busy` byte of `state` is non-zero, call `Frame_Present()`.
@@ -379,7 +379,7 @@ Original: func_088F6AA4
 - **Description:** S4's Update: frees the level. S4 has no Enter, Draw or
   Exit of its own; this runs once, then S4's LateUpdate leaves.
 - **Behaviour:** **[exact]** order:
-  1. `VramPool_Clear()`, `View_SetClearColour?(mainView, 0)`.
+  1. `VramPool_Clear()`, `View_SetClearColour(mainView, 0)`.
   2. Set `presentFlag` to 0.
   3. Two blank frames: `Frame_Start()`, `Frame_Present()`,
      `Frame_Start()`, `Frame_Present()`.
@@ -707,7 +707,7 @@ Original: func_0896855C
 Original: func_089685B8
 
 - **Behaviour:** `Heap_DebugHook(0, 0)`, then
-  `View_SetClearColour?(mainView, 0)` twice.
+  `View_SetClearColour(mainView, 0)` twice.
 
 ### Frontend_DrawLoadingScreen ()
 

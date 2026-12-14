@@ -47,6 +47,34 @@ def real_names():
     return out
 
 
+PAIRED = re.compile(r"((?:`?[A-Za-z_][A-Za-z0-9_]*\??`?\s*/\s*)+`?[A-Za-z_][A-Za-z0-9_]*\??`?)\s*:\s*(func_[0-9A-F]{8}(?:\s*/\s*func_[0-9A-F]{8})+)")
+LOCAL = re.compile(r"\b([A-Za-z][A-Za-z0-9_]*)\??`?\s*[:=(]?\s*(?:func_|0x)?(08[89Aa][0-9A-Fa-f]{5})\b")
+
+
+def local_map(page):
+    """{name: address} from one page's own private file. Here a name may be
+    written with or without its "?", because the page's author mapped the
+    names it uses itself."""
+    out = {}
+    path = os.path.join(PSEUDO, page + ".md")
+    if os.path.exists(path):
+        for line in open(path, encoding="utf-8"):
+            # "A? / B?: func_1 / func_2" (with or without "?"): pair in order
+            pm = PAIRED.search(line)
+            if pm:
+                names = [x.strip().rstrip("?").strip("`") for x in pm.group(1).split("/")]
+                addrs = ADDR.findall(pm.group(2))
+                if len(names) == len(addrs):
+                    for n, a in zip(names, addrs):
+                        out.setdefault(n, a)
+                    continue
+            for n, a in LOCAL.findall(line):
+                if n.startswith("func") or n.startswith("D_"):
+                    continue
+                out.setdefault(n, "func_" + a.upper())
+    return out
+
+
 def provisional_map():
     """{provisional name: set of addresses} from the private maps."""
     out = collections.defaultdict(set)
@@ -82,13 +110,22 @@ def main(argv):
             rename[p] = real[a]
     total = 0
     for path in sorted(glob.glob(os.path.join(SPECS, "*.md")) + glob.glob(os.path.join(PSEUDO, "*.md"))):
+        page = os.path.splitext(os.path.basename(path))[0]
+        local = local_map(page)
+
+        def resolve(name):
+            # the page's own map wins; the global map only for names it doesn't map
+            if name in local:
+                return real.get(local[name])
+            return rename.get(name)
+
         text = open(path, encoding="utf-8").read()
-        new, n = PROV.subn(lambda m: rename.get(m.group(1), m.group(0)) if m.group(1) in rename else m.group(0), text)
-        changed = sum(1 for m in PROV.finditer(text) if m.group(1) in rename)
+        changed = sum(1 for m in PROV.finditer(text) if resolve(m.group(1)))
         if changed:
             total += changed
             print(f"{os.path.relpath(path, ROOT)}: {changed}")
             if write:
+                new = PROV.sub(lambda m: resolve(m.group(1)) or m.group(0), text)
                 open(path, "w", encoding="utf-8", newline="\n").write(new)
     print(f"{len(rename)} provisional names resolved, {total} uses {'replaced' if write else 'to replace'}")
     for p, r in sorted(rename.items())[:40]:

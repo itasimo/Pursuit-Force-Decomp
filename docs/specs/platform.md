@@ -237,7 +237,7 @@ Original: func_089B44C4
 - **Description:** called by the OS when the user quits from the home menu.
 - **Behaviour:**
   1. Debug print `ExitCallback()` and a line break (format `%s()\n`).
-  2. Remove the vertical-blank interrupt handler (`VBlank_SetHandler?`
+  2. Remove the vertical-blank interrupt handler (`VBlank_SetHandler`
      with no handler).
   3. End the program at once (PSP: exit to the system menu).
   4. (Not reached.) Return 0.
@@ -812,9 +812,9 @@ Original: func_089B5C34
      re-evaluated every pass), with entry `e` = palette word `i`:
      1. `r` = (e AND 0xFF) / 255, `g` = ((e >> 8) AND 0xFF) / 255,
         `b` = ((e >> 16) AND 0xFF) / 255.
-     2. `RgbToHsv?(r, g, b)` → `h`, `s`, `v`. Then `h` = `h` + `hueShift`;
+     2. `RgbToHsv(r, g, b)` → `h`, `s`, `v`. Then `h` = `h` + `hueShift`;
         `s` = `s` × `saturationScale`; `v` = `valueScale` × `v`.
-        `HsvToRgb?(h, s, v)` → `r`, `g`, `b`.
+        `HsvToRgb(h, s, v)` → `r`, `g`, `b`.
      3. `r`, `g`, `b` each × 255. `grey` = (`r` × 0.30952382 + `g` ×
         0.52380955) + `b` × 0.16666667 (constants 13/42, 11/21, 1/6 as
         floats).
@@ -903,16 +903,16 @@ Original: func_089B6B38
 - **Description:** writes a texture into a block being saved, with its
   pointers turned into offsets from `base`.
 - **Behaviour:** **[exact]**:
-  1. Copy the 0x20-byte object to `out`; `Reloc_Register?(texture, out −
+  1. Copy the 0x20-byte object to `out`; `Reloc_Register(texture, out −
      base)`.
   2. Sizes from the data-size table (by `bitsPerPixel`). `p` = `out` + 0x20.
   3. If `palette` is set and its size is non-zero: copy the palette to `p`,
-     `Reloc_Register?(palette, p − base)`, advance `p`.
+     `Reloc_Register(palette, p − base)`, advance `p`.
   4. If `pixels` is set: copy the pixel bytes to `p` (level 0 only),
-     `Reloc_Register?(pixels, p − base)`, advance `p`.
-  5. If `palette` is set: `out`'s palette field = `Reloc_Lookup?(palette)`.
-     If `pixels` is set: `out`'s pixels field = `Reloc_Lookup?(pixels)`.
-     (`Reloc_Lookup?` gives the first registration of that address, or 0.)
+     `Reloc_Register(pixels, p − base)`, advance `p`.
+  5. If `palette` is set: `out`'s palette field = `Reloc_Lookup(palette)`.
+     If `pixels` is set: `out`'s pixels field = `Reloc_Lookup(pixels)`.
+     (`Reloc_Lookup` gives the first registration of that address, or 0.)
   6. Return `p`.
 
 ### Timer_Start (timer)
@@ -1040,12 +1040,12 @@ Original: func_089B6E4C
 
 ## Open questions
 
-- Functions outside this page, provisional names: `VBlank_SetHandler?`,
+- Functions outside this page, provisional names: `VBlank_SetHandler`,
   `Gu_ListPosition`, `Gu_SetListPosition`, `Gu_SetMatrix`,
   `Material_Apply`, `screenTexture?` (the global texture it binds in
   `Gfx_CaptureScreenRegion`), `Gfx_AllocVertices?`, `Render_SetDepthFunc`,
-  `Render_SetDepthWrite`, `Gfx_DrawSprites`, `RgbToHsv?`, `HsvToRgb?`,
-  `Reloc_Register?`, `Reloc_Lookup?`, `Mem_Alloc` (`Heap_Alloc`
+  `Render_SetDepthWrite`, `Gfx_DrawSprites`, `RgbToHsv`, `HsvToRgb`,
+  `Reloc_Register`, `Reloc_Lookup`, `Mem_Alloc` (`Heap_Alloc`
   with alignment 4).
   The GE wrapper calls (filter, wrap, blend, copy image…) are the PSP
   graphics library and belong to the rendering page.

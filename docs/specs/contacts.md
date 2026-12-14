@@ -1010,7 +1010,7 @@ Original: func_0898999C
   6. `cameraEye` = camera matrix row 3 (4 floats); `cameraEyeCopy` = the
      same.
   7. `L` = a copy of the view matrix with row 3 x, y, z set to 0.0;
-     `Render_SetViewMatrix?(L)`.
+     `Render_SetViewMatrix(L)`.
 
 ### Camera_SetMatrix (camera, matrix)
 
@@ -1022,7 +1022,7 @@ Original: func_08989C48
   3. `cameraEye` = `matrix` row 3 (4 floats); `cameraEyeCopy` = camera
      matrix row 3 (4 floats).
   4. `L` = copy of `matrix` with row 3 x, y, z = 0.0;
-     `Render_SetViewMatrix?(Mat_InverseRigid(L))`.
+     `Render_SetViewMatrix(Mat_InverseRigid(L))`.
   5. 0x90 x, y, z = row 3 + row 2 (per component); 0x9C = 1.0.
 
 ### WorldStream_OnSectionLoaded (stream, slot)
@@ -1047,14 +1047,14 @@ Original: func_08989F78
      `Frame_UpdateTree(node i, 0)`.
   2. For each section `i` below the section count (s32, re-read): if its
      data is not 0 and the data's word 0x28 is not 0:
-     `SceneSet_Animate?(that word)`.
+     `Grid_Animate(that word)`.
 
 ### WorldStream_DrawPass (stream)
 
 Original: func_0898A040
 
 - **Behaviour:** as `WorldStream_AnimatePass` with
-  `Frame_DrawTree(node, 0)` and `SceneSet_Draw?(word)`.
+  `Frame_DrawTree(node, 0)` and `Grid_Draw(word)`.
 
 ### WorldStream_AllocBuffer (stream)
 
@@ -1158,8 +1158,8 @@ Original: func_0898A3A4
 
 - Outside functions with provisional names: `Box_SegmentOverlaps`
   (segment against a centred box given by half extents),
-  `Render_SetViewMatrix?`, `Section_Setup`, `Frame_UpdateTree`,
-  `Frame_DrawTree`, `SceneSet_Animate?`, `SceneSet_Draw?`.
+  `Render_SetViewMatrix`, `Section_Setup`, `Frame_UpdateTree`,
+  `Frame_DrawTree`, `Grid_Animate`, `Grid_Draw`.
 - `WorldStream_Request` on a slot in state 1 or 2 does nothing; who sets
   a released slot (state 2) back to 0 is outside this page.
 - Whether `Heap_Free` of the leaf arrays in loaded data (pointers inside

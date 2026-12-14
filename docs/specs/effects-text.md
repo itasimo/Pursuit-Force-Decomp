@@ -31,7 +31,7 @@ pages of their callers.
 All integers are little-endian; "none" is the pointer value 0. Vectors
 are 4 floats (x, y, z, w) unless said otherwise. `frameTime` and
 `frameRate` are the timing globals of [startup.md](startup.md).
-`Rng_PoolFloat?(state)` (outside this page) returns the next f32 of a
+`Rng_PoolFloat(state)` (outside this page) returns the next f32 of a
 256-entry table of random numbers in [0, 1) and advances the u32 `state`
 (the index wraps to 0..255); every draw on this page uses one shared
 state word, `particleRng`.
@@ -326,7 +326,7 @@ Original: func_0898A50C
      `first` ≠ `slotIndex[1]`, `WorldStream_Request(streamer,
      second, 1)`.
   7. For buffer b = 0, 1: if `slotGrid[b]` is not none: `cell` =
-     `Grid_CellAt?(slotGrid[b], point.x, point.z)`; if `cell` ≠ −1,
+     `Grid_CellAt(slotGrid[b], point.x, point.z)`; if `cell` ≠ −1,
      `Pvs_Select(slotIndex[b], cell)` and stop this loop.
   8. `WorldStream_AnimatePass(streamer)`.
 
@@ -368,7 +368,7 @@ Original: func_0898A6F0
   6. If the model set array is not 0: add `base`; for each entry (count
      re-read): if not 0, add `base`, `Frame_Load(entry, base,
      setBankA, setBankB)`.
-  7. If the glow grid is not 0: add `base`; `Grid_Relocate?(grid, base,
+  7. If the glow grid is not 0: add `base`; `Grid_Relocate(grid, base,
      gridBank)`; set the grid's word 0x60 to `sectionIndex`;
      `GlowBuckets_DrawChunk(grid, sectionIndex)`.
   8. If the animation data is not 0: add `base`; `Anim_Relocate(anim,
@@ -591,7 +591,7 @@ Original: func_0898B5A4
   1. `velocity` = (0, 0, 0).
   2. If `handle` is −1: `Effect_SetActive(effect, 0)`.
   3. Else: `Effect_SetActive(effect, 1)`; `r` =
-     `Rng_PoolFloat?(particleRng)`; `phaseTime` = 0.0; `phaseLength` =
+     `Rng_PoolFloat(particleRng)`; `phaseTime` = 0.0; `phaseLength` =
      `onTime` × (1.0 − `r` × `onVariation`) (`onTime` read before the
      draw). For each record (count re-read, unsigned): accumulator = 1.0,
      age = 0.0.
@@ -662,7 +662,7 @@ Original: func_0898B880
      0xAC = flags >> 24; `onTime`, `offTime`, `onVariation`,
      `offVariation` copied; `on` = 1; `alwaysOn` = 1 if `onTime` is not
      below 3600.0, else 0; `overrideOn` = 0; `override` = 0, 0, 0.
-  4. `r` = `Rng_PoolFloat?(particleRng)`; `phaseTime` = 0.0;
+  4. `r` = `Rng_PoolFloat(particleRng)`; `phaseTime` = 0.0;
      `phaseLength` = `onTime` × (1.0 − `r` × `onVariation`).
   5. `list` = def word 0x50; `tag` stored; `recordCount` = list count.
   6. If `pooled`: `alwaysOn` = 1; `records` = none; for start s from 0
@@ -693,7 +693,7 @@ Original: func_0898C178
   (keeping the other settings).
 - **Behaviour:** **[exact]**
   1. `def` = `effectDefs[defIndex]`; if none, return 0.
-  2. `r` = `Rng_PoolFloat?`; `phaseLength` = `onTime` × (1.0 − `r` ×
+  2. `r` = `Rng_PoolFloat`; `phaseLength` = `onTime` × (1.0 − `r` ×
      `onVariation`) (`phaseTime` is not reset).
   3. `recordCount` = list count; `tag` stored; `records` =
      `Mem_Alloc(recordCount × 0x30)` whatever `pooled` says and without
@@ -807,7 +807,7 @@ Original: func_0898D3D8
 Original: func_0898D3F4
 
 - **Behaviour:** `FontSet_Free(font.info)`; `Heap_Free(address of
-  font.info)`; `TextureSet_Free?(font.textures)`; `Heap_Free(font)`, that
+  font.info)`; `TextureSet_Free(font.textures)`; `Heap_Free(font)`, that
   is, the font's first word (`textures`) is the pointer freed and cleared
   **[quirk Q-1707]**.
 
@@ -816,7 +816,7 @@ Original: func_0898D3F4
 Original: func_0898D434
 
 - **Behaviour:** if `font.textures` is not 0: add `base`,
-  `TextureSet_Load?(textures, base)`. If `font.info` is not 0: add `base`,
+  `TextureSet_Load(textures, base)`. If `font.info` is not 0: add `base`,
   `FontSet_Relocate(info, base, textures)`.
 
 ### Font_DrawText (font, style, position, colour, align, italic, shadow, text, scale, maxWidth) -> bottom
@@ -1225,19 +1225,19 @@ Original: func_089907FC
 - **Behaviour:** **[exact]**
   1. If `glowCount` is 0, return.
   2. Remember `depthWrite` and `fogOn`. `Render_SetDepthWrite(0)`;
-     `Render_SetFog(0)`. `View_GetFog?(mainView, &a, &b, &c)`;
-     `View_SetFog?(mainView, a + 0.6, b, c)`.
+     `Render_SetFog(0)`. `View_GetRanges(mainView, &a, &b, &c)`;
+     `View_SetRanges(mainView, a + 0.6, b, c)`.
   3. `Render_SetDepthFunc(1)` if `reflection`, else 7.
      `Material_Apply(…, 0)` with `glowMaterialMirror` if `reflection`, else
      `glowMaterial`.
-     `Gfx_SetWorldMatrix?(identity, 1, 1.0)`.
+     `Gfx_SetWorldMatrix(identity, 1, 1.0)`.
   4. For each glow i (count re-read): if `reflection`: save its x, y, z,
      w, half height and intensity; set y = level − (y − level) − 3.5
      (`level` = its water level), w = 1.0, half height = 5.0, intensity =
      255; `Glow_DrawOne(glow, glowGrowth, glowNear, glowFar)`; restore the
      saved values. Else `Glow_DrawOne` directly.
   5. `Render_SetDepthFunc(7)`; `Render_SetDepthWrite(saved)`;
-     `Render_SetFog(saved)`; `View_SetFog?(mainView, a, b, c)`.
+     `Render_SetFog(saved)`; `View_SetRanges(mainView, a, b, c)`.
 
 ### Glows_Clear ()
 
@@ -1317,11 +1317,11 @@ Original: func_08990B14
   `WorldStream_LoadCommon`, `WorldStream_AllocBuffer` (contacts.md);
   `Pvs_Select`, `Particles_Spawn`, `Particles_HasAttached`
   (particles.md); `FontSet_Get`, `FontSet_Free`, `FontSet_Relocate`,
-  `Archive_GetEntryInfo`. Still provisional: `Grid_CellAt?`,
-  `Grid_Relocate?`, `Frame_Load`, `Lighting_Apply`, `Rng_PoolFloat?`,
-  `TextureSet_Load?`, `TextureSet_Free?`, `Gfx_AllocSpriteVertices?`,
-  `Gfx_AllocStripVertices?`, `Gfx_AllocBillboards?`, `View_GetFog?`,
-  `View_SetFog?`, `Gfx_SetWorldMatrix?`.
+  `Archive_GetEntryInfo`. Still provisional: `Grid_CellAt`,
+  `Grid_Relocate`, `Frame_Load`, `Lighting_Apply`, `Rng_PoolFloat`,
+  `TextureSet_Load`, `TextureSet_Free`, `Gfx_AllocSpriteVertices?`,
+  `Gfx_AllocStripVertices?`, `Gfx_AllocBillboards?`, `View_GetRanges`,
+  `View_SetRanges`, `Gfx_SetWorldMatrix`.
 - `effectHook`: `Effect_Notify` calls the word as a function when it is
   not 0. [particles.md](particles.md) lists the same global as
   `emitterSerial`, a counter reset to 0; if anything ever stores a
