@@ -74,7 +74,7 @@ Two more globals just before the block: `signalCallback` and
 `finishCallback` (function pointers, set by `Gu_SetCallback`), and the
 event flag id used by `Gu_Term`.
 
-The reset values are written by `Gu_ResetContext?` (called by `Gu_Init`).
+The reset values are written by `Gu_ResetContext` (called by `Gu_Init`).
 
 ### List context (0xFC bytes, 5 of them)
 
@@ -276,7 +276,7 @@ Original: func_0896A17C
   3. By kind:
      - **0** (immediate): append `0x0F000000 | (id AND 0xFFFF)` (finish),
        then `0x0C000000` (end). Update the stall address
-       (`Gu_UpdateStall?`); if that returns a negative value, return it
+       (`Gu_UpdateStall`); if that returns a negative value, return it
        **without closing the context** **[quirk Q-613]**.
      - **1 or 3** (called lists): if `callMode` is 1, append `0x0E120000`
        (signal "return") and `0x0C000000`; otherwise append `0x0B000000`
@@ -323,7 +323,7 @@ Original: func_0896A3E0
   memory offset of the shown buffer, frame width (stride).
 - **Output:** none useful.
 - **Behaviour:**
-  1. `GuDebug_SetDisplay?(pixelFormat, width, height)` (the library's
+  1. `GuDebug_SetDisplay(pixelFormat, width, height)` (the library's
      debug-text overlay; the game prints no debug text, see Open questions).
   2. Store `width` in `displayWidth`, `height` in `displayHeight`,
      `displayBuffer` in `displayBuffer`; if `frameWidth` (the field) is 0
@@ -343,7 +343,7 @@ Original: func_0896A4A4
 - **Inputs:** `pixelFormat` (s32), `drawBuffer` (u32 video memory offset),
   `frameWidth` (s32 stride in pixels).
 - **Behaviour:**
-  1. `GuDebug_SetDrawTarget?(pixelFormat, drawBuffer, frameWidth)`.
+  1. `GuDebug_SetDrawTarget(pixelFormat, drawBuffer, frameWidth)`.
   2. Append `0xD2000000 | pixelFormat`, `0x9C000000 | (drawBuffer AND
      0xFFFFFF)`, `0x9D000000 | ((drawBuffer >> 24) AND 0xF) << 16 |
      frameWidth` (format and width not masked).
@@ -489,12 +489,12 @@ Original: func_0896A9E8
   the other buffer.
 - **Output:** the new `drawBuffer` (u32 video memory offset).
 - **Behaviour:**
-  1. `GuDebug_Flush?()` (draws pending debug text; there never is any).
+  1. `GuDebug_Flush()` (draws pending debug text; there never is any).
   2. Exchange `drawBuffer` and `displayBuffer`.
   3. If `displayOn` is exactly 1: show the new `displayBuffer` (at
      `vramBase` + it, `frameWidth`, `pixelFormat`) from the next vertical
      blank.
-  4. `GuDebug_Flip?()`, `GuDebug_SetDrawTarget?(pixelFormat, drawBuffer,
+  4. `GuDebug_Flip()`, `GuDebug_SetDrawTarget(pixelFormat, drawBuffer,
      frameWidth)`.
   5. Return `drawBuffer`.
 - **No command word is written** **[quirk Q-608]**: the GE keeps drawing
@@ -547,7 +547,7 @@ Original: func_0896ABD8
 Original: func_0896AC04
 
 - **Behaviour:** `GuList_DrawArray(current, primitive, vertexType, count,
-  indices, vertices)`, then return `Gu_UpdateStall?()` (0, or a negative
+  indices, vertices)`, then return `Gu_UpdateStall()` (0, or a negative
   PSP error).
 - **PC:** the draw; result 0.
 
@@ -556,7 +556,7 @@ Original: func_0896AC04
 Original: func_0896AC54
 
 - **Behaviour:** `GuList_DrawBezier(current, vertexType, uCount, vCount,
-  indices, vertices)`, then return `Gu_UpdateStall?()`.
+  indices, vertices)`, then return `Gu_UpdateStall()`.
 
 ### Gu_CopyImage (pixelFormat, srcX, srcY, width, height, srcWidth, src, dstX, dstY, dstWidth, dst)
 
@@ -642,27 +642,27 @@ Original: func_0896AEE8
 
 Original: func_0896AF2C
 
-- **Behaviour:** `GuList_Material?(current, 7, colour)`: the material's
+- **Behaviour:** `GuList_Material(current, 7, colour)`: the material's
   ambient, diffuse and specular colour all set to `colour`.
 
 ### Gu_FrontFace (order)
 
 Original: func_0896AF58
 
-- **Behaviour:** `GuList_FrontFace?(current, order)` (cull command 0x9B).
+- **Behaviour:** `GuList_FrontFace(current, order)` (cull command 0x9B).
 
 ### Gu_ShadeModel (mode)
 
 Original: func_0896AF80
 
-- **Behaviour:** `GuList_ShadeModel?(current, mode)` (command 0x50:
+- **Behaviour:** `GuList_ShadeModel(current, mode)` (command 0x50:
   0 flat, 1 smooth).
 
 ### Gu_Light (index, type, components, position)
 
 Original: func_0896AFA8
 
-- **Behaviour:** `GuList_Light?(current, index, type, components,
+- **Behaviour:** `GuList_Light(current, index, type, components,
   position)`.
 
 ### Gu_LightMode (mode)
@@ -677,13 +677,13 @@ Original: func_0896AFE4
 
 Original: func_0896B00C
 
-- **Behaviour:** `GuList_LightColor?(current, index, component, colour)`.
+- **Behaviour:** `GuList_LightColor(current, index, component, colour)`.
 
 ### Gu_TexMode (format, maxLevel, a, swizzle)
 
 Original: func_0896B040
 
-- **Behaviour:** `GuList_TexMode?(current, …)` with its four arguments in
+- **Behaviour:** `GuList_TexMode(current, …)` with its four arguments in
   order (commands 0xC2, 0xC3 and a texture flush 0xCB).
 
 ### Gu_TexFilter (minFilter, magFilter)
@@ -811,7 +811,7 @@ Original: func_0896B34C
 
 Original: func_0896B390
 
-- **Behaviour:** `GuList_Scissor?(current, x, y, width, height)`. That
+- **Behaviour:** `GuList_Scissor(current, x, y, width, height)`. That
   function (outside this page) stores `scissorX0` = x, `scissorY0` = y,
   `scissorX1` = x + width − 1, `scissorY1` = y + height − 1 and writes the
   scissor and region commands only while `scissorOn` is 1.
@@ -1180,14 +1180,14 @@ Original: func_0896BFEC
 
 ## Open questions
 
-- Functions outside this page, provisional names: `Gu_UpdateStall?`
+- Functions outside this page, provisional names: `Gu_UpdateStall`
   (tells the GE how far the immediate list is written; PSP only),
-  `Gu_ResetContext?` (writes the reset values in the tables above),
-  `GuList_Material?`, `GuList_FrontFace?`, `GuList_ShadeModel?`,
-  `GuList_Light?`, `GuList_LightColor?`, `GuList_TexMode?`,
-  `GuList_Scissor?` (the internal parts of the corresponding `Gu_…`
-  wrappers), `GuDebug_SetDisplay?`, `GuDebug_SetDrawTarget?`,
-  `GuDebug_Flush?`, `GuDebug_Flip?` (the library's debug-text overlay: the
+  `Gu_ResetContext` (writes the reset values in the tables above),
+  `GuList_Material`, `GuList_FrontFace`, `GuList_ShadeModel`,
+  `GuList_Light`, `GuList_LightColor`, `GuList_TexMode`,
+  `GuList_Scissor` (the internal parts of the corresponding `Gu_…`
+  wrappers), `GuDebug_SetDisplay`, `GuDebug_SetDrawTarget`,
+  `GuDebug_Flush`, `GuDebug_Flip` (the library's debug-text overlay: the
   character queue is never filled in this game, so the flush draws
   nothing; PC: nothing).
 - (Fixed in system.md.) [system.md](system.md) listed `Gu_Scissor?(x0, y0, x1, y1)` with

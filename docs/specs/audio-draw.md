@@ -77,17 +77,17 @@ used.
 ### Stream record (0x28 bytes, table of 2)
 
 `streams` holds two records, numbered 0 and 1 (0 is the music). A record is
-filled by `Stream_Open?` (outside this page; it is called as
-`Stream_Open?(name, archive, loop, useSpeechVolume, option5)`).
+filled by `Stream_Open` (outside this page; it is called as
+`Stream_Open(name, archive, loop, useSpeechVolume, option5)`).
 
 | Offset | Type | Field | Meaning |
 |--------|------|-------|---------|
 | 0x00 | u8 | inUse | 1 while the stream is open |
 | 0x01 | u8 | started | set by `Stream_Start`, cleared by `Stream_Stop` |
-| 0x02 | u8 | loop | third argument of `Stream_Open?` |
+| 0x02 | u8 | loop | third argument of `Stream_Open` |
 | 0x03 | u8 | useSpeechVolume | 0: the stream uses `musicVolume`; otherwise `speechVolume` |
 | 0x04 | u8 | paused | set by `Stream_Pause`, cleared by `Stream_Resume` |
-| 0x05 | u8 | option5 | fifth argument of `Stream_Open?` (meaning decided outside this page) |
+| 0x05 | u8 | option5 | fifth argument of `Stream_Open` (meaning decided outside this page) |
 | 0x08 | s32 | slot | file slot the data is read from (the archive's slot for a stream inside an archive) |
 | 0x0C | u32 | startOffset | where the stream's data starts in that file; 0 for a loose file |
 | 0x10 | u32 | size | size of the stream's data |
@@ -760,7 +760,7 @@ Original: func_089A6DCC
 
 - **Description:** draws `count` untextured rectangles (two screen
   vertices each: top-left and bottom-right). Other pages call it
-  `Gfx_DrawRects?`, `Gfx_DrawRectsA?` and `Gfx_DrawRectsB?`.
+  `Gfx_DrawRects`, `Gfx_DrawRectsA?` and `Gfx_DrawRectsB?`.
 - **Behaviour:** as `Gfx_DrawLines` with primitive 6 (sprites):
   `Gu_DrawArray(6, 0x80011C, count × 2, none, vertices)`.
 
@@ -1137,7 +1137,7 @@ Original: func_089AC7B0
 
 ## Open questions
 
-- Outside functions named here provisionally: `Stream_Open?`,
+- Outside functions named here provisionally: `Stream_Open`,
   `Sample_AllocSlot?`, `Bank_AllocSlot?`, `Bank_OnVolatileLost?`,
   `Sound_RateToPitch?`, `Sound3D_Volumes?`, `Archive_GetEntryInfo?`,
   `Bundle_FindFile?`, `Lib_StrNCopy?`, `Lib_QSort?`, `Vec_Normalize?`,

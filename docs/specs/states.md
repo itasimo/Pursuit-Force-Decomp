@@ -425,12 +425,12 @@ Original: func_088F65DC
   6. Music:
      - If `levelEnded` is non-zero: only if `levelEndKind` is 1, open the
        win or lose music: if `missionWon` is 0,
-       `Stream_Open?("Music\Lose.at3", musicArchive, 0, 0, 0)`, otherwise
-       `Stream_Open?("Music\Win.at3", musicArchive, 0, 0, 0)`; then
+       `Stream_Open("Music\Lose.at3", musicArchive, 0, 0, 0)`, otherwise
+       `Stream_Open("Music\Win.at3", musicArchive, 0, 0, 0)`; then
        `Stream_Start?(0)`.
      - Otherwise: build the level's music path with
        `Music_GetLevelTrackPath?(buffer)` (a local buffer of 64 bytes),
-       `Stream_Open?(buffer, musicArchive, 1, 0, 0)`, and if `gameMode` is
+       `Stream_Open(buffer, musicArchive, 1, 0, 0)`, and if `gameMode` is
        not 2, `Stream_Start?(0)` (in time trial the music starts later, in
        `LevelStart_LateUpdate`).
   7. Store `Players_GetCharacterIndex?(0)` at offset 0xF4 of the `player`
@@ -488,7 +488,7 @@ Original: func_088F649C
      (`Gfx_AllocRectVertices?(1)`): each vertex is a u32 colour then three
      s16 x, y, z.
   2. Fill them: (0, 0, −1) and (480, 272, −1), both with colour 0xFF000000.
-  3. `Gfx_DrawRects?(vertices, 1, 0xFFFF)`.
+  3. `Gfx_DrawRects(vertices, 1, 0xFFFF)`.
   4. `Frame_Present()`.
 
 ### LevelStart_LateUpdate (state)
@@ -595,8 +595,8 @@ Original: func_088F697C
   5. If `Stream_IsPlaying?(0)`, `Stream_Stop?(0, 1)`. Then
      `Stream_Close?(0)`.
   6. `Audio_SetMusicVolume(settings[0x340])`.
-  7. If `missionWon` is 0, `Stream_Open?("Music\Lose.at3", musicArchive,
-     0, 0, 0)`; otherwise `Stream_Open?("Music\Win.at3", musicArchive, 0,
+  7. If `missionWon` is 0, `Stream_Open("Music\Lose.at3", musicArchive,
+     0, 0, 0)`; otherwise `Stream_Open("Music\Win.at3", musicArchive, 0,
      0, 0)`. Then `Stream_Start?(0)`.
   8. `Audio_SetEffectsVolume?(settings[0x344])`,
      `Audio_SetSpeechVolume?(settings[0x348])`.
@@ -731,7 +731,7 @@ Original: func_089685FC
         0xFFFFFFFF; if `texture` is set, u and v are the texture's width
         and height (u16 at offsets 0x0C and 0x0E of the texture).
         **[quirk Q-408]**
-     4. `Material_Apply(sprite, 0)`, `Gfx_DrawSprites?(vertices, 1, 0xFFFF)`.
+     4. `Material_Apply(sprite, 0)`, `Gfx_DrawSprites(vertices, 1, 0xFFFF)`.
      5. Text position: x = (screen width at `mainView` + 0xD4, read as u32
         and converted to f32) × 0.5, y = 242.0. Look up text string 28.
         `Font_DrawText?(fontMain, 0, position, 0xFFD0D0D0, 1, 0, 8, text,
@@ -960,7 +960,7 @@ Original: func_088F5380
   3. Text string 153 at (10.0, 5.0): `Font_DrawText?(fontMain, 0, pos,
      0xFFFFFFFF, 0, 1, 8, text, 0.6, −1.0)`.
   4. `ResultsPanel_DrawDate?(panel)`.
-  5. `Missions_GetCaseAndNumber?(settings[0x14], case, number)` (two
+  5. `Mission_GetAreaAndNumber(settings[0x14], case, number)` (two
      s32 results). The case gives a text string: 0 → 146, 1 → 141,
      2 → 151, 3 → 143, 4 → 142, 5 or more → 0 (unsigned compare).
      **[quirk Q-407]** Draw it at (40.0, 35.0) with colour 0xFF44DDFC,
@@ -1037,7 +1037,7 @@ Original: func_08969DC4
 - **Behaviour on the PSP**, for reference:
   1. If already initialised, return 0x80000020.
   2. Record the video memory address, reset the library's context
-     (`Gu_ResetContext?`, `Gu_SetupVram?`).
+     (`Gu_ResetContext`, `GuDebug_Init`).
   3. Create the event flag `SceGuSignal` (initial value 1); on failure
      return its error code.
   4. Install the graphics engine's signal and finish handlers; on failure

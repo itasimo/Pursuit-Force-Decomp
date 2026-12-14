@@ -53,9 +53,9 @@ referred to by provisional names; their effect is the standard one.
 | `Gu_Color(colour)` | material colour for all components |
 | `Gu_ShadeModel?(mode)` | 1 = smooth shading |
 | `Gu_DepthFunc?(f)`, `Gu_DepthMask?(m)` | depth test function; `m` = 1 disables depth writes |
-| `Gu_StencilFunc?(f, ref, mask)`, `Gu_StencilOp?(fail, zfail, zpass)` | stencil test |
+| `Gu_StencilFunc(f, ref, mask)`, `Gu_StencilOp(fail, zfail, zpass)` | stencil test |
 | `Gu_AlphaFunc?(f, ref, mask)` | alpha test |
-| `Gu_BlendFunc?(op, src, dst, fixA, fixB)` | blending |
+| `Gu_BlendFunc(op, src, dst, fixA, fixB)` | blending |
 | `Gu_Fog?(near, far, colour)` | fog |
 | `Gu_Specular?(power)` | specular power (float) |
 | `Gu_Light?(index, type, components, direction)` | light `index` (type 0 = directional; components 2 = diffuse, 6 = diffuse and specular) |
@@ -327,7 +327,7 @@ Original: func_089A82E8
 
 - **Behaviour:**
   1. Store the five values in `blendOp`…`blendFixB`;
-     `Gu_BlendFunc?(op, src, dst, fixA, fixB)`. Blending is not switched
+     `Gu_BlendFunc(op, src, dst, fixA, fixB)`. Blending is not switched
      on.
 
 ### Render_SetBlend (on)
@@ -453,14 +453,14 @@ Original: func_089A8548
       `Gu_DepthFunc?(7)`.
   14. `depthWrite` = 1 (no mask is sent); `Gu_Enable(1)`.
   15. `stencilFunc` = 1, `stencilRef` = 0, `stencilMask` = 0;
-      `Gu_StencilFunc?(1, 0, 0)`. `stencilFail` = `stencilZFail` =
-      `stencilZPass` = 0; `Gu_StencilOp?(0, 0, 0)`.
+      `Gu_StencilFunc(1, 0, 0)`. `stencilFail` = `stencilZFail` =
+      `stencilZPass` = 0; `Gu_StencilOp(0, 0, 0)`.
   16. `alphaFunc` = 6, `alphaRef` = 0, `alphaMask` = 0xFF;
       `Gu_Enable(0)`; `Gu_Enable(21)` (fragment colour doubling: the
       final colour is doubled, for the whole game); `Gu_AlphaFunc?(6, 0,
       0xFF)`.
   17. `blendOp` = 0, `blendSrc` = 2, `blendDst` = 3, `blendFixA` =
-      `blendFixB` = 0; `Gu_BlendFunc?(0, 2, 3, 0, 0)`. `blendOn` = 0;
+      `blendFixB` = 0; `Gu_BlendFunc(0, 2, 3, 0, 0)`. `blendOn` = 0;
       `Gu_Disable(4)`.
   18. `Camera_Init?(defaultCamera)`; `Render_SetCamera(defaultCamera, 1)`.
   19. `Gu_Finish?`, `Gu_Sync?(0, 0)`, wait for the vertical blank,

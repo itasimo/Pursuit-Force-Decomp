@@ -156,5 +156,69 @@ Entry format:
 | Q-1011 | [meshes.md](meshes.md#quirks) | Shadow queue limit. | yes |
 | Q-1012 | [meshes.md](meshes.md#quirks) | Submeshes without material are invisible. | yes |
 | Q-1013 | [meshes.md](meshes.md#quirks) | Morph weight cache. | yes |
+| Q-1100 | [physics.md](physics.md#quirks) | Debug overlay draw target ignores its pixel format. | yes |
+| Q-1101 | [physics.md](physics.md#quirks) | Compound methods ignore the compound's transform. | yes |
+| Q-1102 | [physics.md](physics.md#quirks) | Empty compound bounds. | yes |
+| Q-1103 | [physics.md](physics.md#quirks) | Reset origin has an undefined w. | yes |
+| Q-1104 | [physics.md](physics.md#quirks) | Failed world allocation. | yes |
+| Q-1105 | [physics.md](physics.md#quirks) | World pointer left after shutdown. | yes |
+| Q-1106 | [physics.md](physics.md#quirks) | Closest hit uses strict less-than. | yes |
+| Q-1107 | [physics.md](physics.md#quirks) | Destroying a loaded compound frees nothing. | yes |
+| Q-1108 | [physics.md](physics.md#quirks) | `Body_SetShapeExtents` does not check the shape. | yes |
+| Q-1200 | [collision.md](collision.md#quirks) | Handler tables are freed but not cleared. | yes |
+| Q-1201 | [collision.md](collision.md#quirks) | Pyramid projection uses the absolute value of a sum. | yes |
+| Q-1202 | [collision.md](collision.md#quirks) | Terrain segment method. | yes |
+| Q-1203 | [collision.md](collision.md#quirks) | Shapeless bodies always touch. | yes |
+| Q-1204 | [collision.md](collision.md#quirks) | Body kinds 0 and ≥ 5 are not relocated. | yes |
+| Q-1205 | [collision.md](collision.md#quirks) | Some shape types are not relocated. | yes |
+| Q-1206 | [collision.md](collision.md#quirks) | Ground query defaults. | yes |
+| Q-1207 | [collision.md](collision.md#quirks) | Pyramid point test reuses the x slope for z. | yes |
+| Q-1208 | [collision.md](collision.md#quirks) | Ignored arguments. | yes |
+| Q-1209 | [collision.md](collision.md#quirks) | Partly built point matrix. | yes |
+| Q-1300 | [shapes.md](shapes.md#quirks) | Steps through the triangle index list 8 bytes per triangle while `RayMesh_Hit` steps 6 bytes over the same kind of shape. | yes |
+| Q-1301 | [shapes.md](shapes.md#quirks) | The handlers fill the record inconsistently: the mesh stores the ray parameter at 0x40 and a shape-space point at 0x30; the pyramid base stores a world point at 0x10 and no normal; the pyramid sides a shape-space point and normal at 0x30/0x20; spheres, grid meshes and walls a world point at 0x10 and a normal at 0x00. | yes |
+| Q-1302 | [shapes.md](shapes.md#quirks) | Computes `end − start` twice, so the plane tests compare a value with its own absolute value plus a margin; the axis tests project only the start point. | yes |
+| Q-1303 | [shapes.md](shapes.md#quirks) | The distance at 0x40 uses the unclamped entry parameter, negative when the ray starts inside the sphere, while the hit point uses the clamped one. | yes |
+| Q-1304 | [shapes.md](shapes.md#quirks) | The normal is computed from the last triangle tested in the cell, not from the nearest one that was hit. | yes |
+| Q-1305 | [shapes.md](shapes.md#quirks) | Sub-cell indices are compared with the level-0 end cell index; a match stops the sub-level walk early. | yes |
+| Q-1306 | [shapes.md](shapes.md#quirks) | When the ray starts outside the mesh's box, the start is moved to the box hit point without checking whether the box was hit; on a miss the point is whatever the record held (unknown stack contents). | yes |
+| Q-1307 | [shapes.md](shapes.md#quirks) | A driven body's velocity is set to (previous position − current position) / dt: the opposite of its real velocity. | yes |
+| Q-1308 | [shapes.md](shapes.md#quirks) | For spheres that do not move relative to each other, the contact point and normal come from a stack vector that the function never writes; its value is left over from earlier calls. | yes |
+| Q-1309 | [shapes.md](shapes.md#quirks) | The shade is the sum of the three vertex values (clamped to 255), not their average. | yes |
+| Q-1310 | [shapes.md](shapes.md#quirks) | After drawing a leaf cell's triangles, the loop continues with the same cell, so they are drawn once per remaining level (up to three times). | yes |
+| Q-1311 | [shapes.md](shapes.md#quirks) | No range check of the cell coordinates: a point outside the grid reads cell words outside the table. | yes |
+| Q-1312 | [shapes.md](shapes.md#quirks) | In the cell search, the shade is stored without the 255 clamp (the clamped value is computed and dropped), and the material left in `materialOut` is that of the last triangle containing the point, not of the chosen one. | yes |
+| Q-1400 | [water.md](water.md#quirks) | Pool overflow stops the game. | yes |
+| Q-1401 | [water.md](water.md#quirks) | Lone rows are freed from the front. | yes |
+| Q-1402 | [water.md](water.md#quirks) | Lone rows overwrite a slot. | yes |
+| Q-1403 | [water.md](water.md#quirks) | Last query cell order differs. | yes |
+| Q-1404 | [water.md](water.md#quirks) | Saved strips are not copied. | yes |
+| Q-1405 | [water.md](water.md#quirks) | Junction list overflow. | yes |
+| Q-1406 | [water.md](water.md#quirks) | Mean level of nothing. | yes |
+| Q-1407 | [water.md](water.md#quirks) | Probe records from nowhere. | yes |
+| Q-1500 | [collision-pairs.md](collision-pairs.md#quirks) | (`ObjectList_Relocate`): objects of kind 4 in a loaded list get the kind-2 class, not the kind-4 class the object factory gives them (kind 3 and kind 0 objects get no class at all). | yes |
+| Q-1501 | [collision-pairs.md](collision-pairs.md#quirks) | (`ContactPool_Add`): no check against the pool's capacity; a frame with more contacts than the capacity writes past the array. | yes |
+| Q-1502 | [collision-pairs.md](collision-pairs.md#quirks) | (`BoxBox_Overlap`): the nine cross-axis tests pair B's extents with the absolute-rotation entries in the exact pattern of the table (it differs from the textbook test), so some separations are missed or invented. | yes |
+| Q-1503 | [collision-pairs.md](collision-pairs.md#quirks) | (`Sap_FixEndpoint`): the upward pass starts at the original index even when the downward pass already moved the endpoint; with equal coordinates it can then swap two unrelated endpoints (and update their pairs and open counts). | yes |
+| Q-1504 | [collision-pairs.md](collision-pairs.md#quirks) | (`CylinderCylinder_Overlap`): only the horizontal distance is compared with the radius sum; heights are ignored (the broadphase boxes still have to overlap first). | yes |
+| Q-1530 | [collision-pairs.md](collision-pairs.md#quirks) | (`BoxBox_Collide`, edge loops): wherever the edge loops walk the edges along a box's z axis, the original means to visit start corners 2, 3, 6, 7 but its skip from 3 to 6 is followed by the loop's own increment, so it visits **2, 3, 7** and never corner 6 (the corner (c − a + b) − d). | yes |
+| Q-1531 | [collision-pairs.md](collision-pairs.md#quirks) | (`BoxBox_Collide`, step 7): when testing A's corners against B's faces, the face on each B axis (positive or negative side) is chosen from the sign of the motion direction expressed in **A's** box space (`dA`), while the ray direction used is −`dB`. | yes |
+| Q-1532 | [collision-pairs.md](collision-pairs.md#quirks) | (`BoxBox_Collide`, step 13): the contact point stored in the record has its y replaced by the y of the first box's centre (`matA` row 3), whatever the computed contact point's y was. | yes |
+| Q-1550 | [collision-pairs.md](collision-pairs.md#quirks) | `BoxGround_Collide`: the contact normal is the ground normal returned by the height query for corner 7 (the last one asked), not the one under the deepest corner. | yes |
+| Q-1551 | [collision-pairs.md](collision-pairs.md#quirks) | `BoxWall_Overlap`: when gathering candidate vertices, the projection on the third flattened box axis is compared with the second axis's extent (`ext1`), not its own. | yes |
+| Q-1552 | [collision-pairs.md](collision-pairs.md#quirks) | `BoxWall_Overlap`: a box axis whose X–Z projection is shorter than 0.0001 (e.g. | yes |
+| Q-1553 | [collision-pairs.md](collision-pairs.md#quirks) | `BoxCylinder_Collide`: when the cylinder centre is within the rectangle (or on the dividing values where neither side nor end case applies) it returns 0 although `BoxCylinder_Overlap` reported overlap: no contact is made. | yes |
+| Q-1554 | [collision-pairs.md](collision-pairs.md#quirks) | Box–cylinder tests use the X–Z plane only: heights are ignored, the box orientation is its forward row flattened, and the contact point is at the box centre's height. | yes |
+| Q-1555 | [collision-pairs.md](collision-pairs.md#quirks) | Wall loops run while `i` < `count` − 1 in u32: a wall with 0 vertices would loop about 4 billion times over unrelated memory. | yes |
+| Q-1556 | [collision-pairs.md](collision-pairs.md#quirks) | No closing edge: walls are tested as open polylines (edges `i`→`i`+1 only) even when not flagged "open". | yes |
+| Q-1557 | [collision-pairs.md](collision-pairs.md#quirks) | `BoxWall_Collide`: the contact point's height is always the box centre's height; a vertex contact uses the wall vertex itself (not displaced). | yes |
+| Q-1559 | [collision-pairs.md](collision-pairs.md#quirks) | `BoxWall_Collide` uses the candidate vertex list left in the single shared handler object by the latest `BoxWall_Overlap`; for an open wall, or when Overlap returned early (centre inside), the list is whatever was last gathered (cleared to 0 entries at the start of every closed-wall Overlap; left as is by open-wall Overlaps). | yes |
+| Q-1561 | [collision-pairs.md](collision-pairs.md#quirks) | `Edge2D_Intersect`: the parallel test uses the unnormalized dot product against 0.00001; it returns −1.0 and leaves `*sOut` unwritten, so callers must reject `t` ≤ 0 before reading `s` (they do). | yes |
+| Q-1575 | [collision-pairs.md](collision-pairs.md#quirks) | `CylinderCylinder_Collide`: the contact point is the centre of cylinder 1 plus `n`·`r1`, where `n` points from cylinder 2 towards cylinder 1, so the point lies on the far side of cylinder 1, not between the two. | yes |
+| Q-1576 | [collision-pairs.md](collision-pairs.md#quirks) | `CylinderCylinder_Collide`: the separation direction drops y, so the contact never accounts for height (one cylinder above another still gets a horizontal push). | yes |
+| Q-1577 | [collision-pairs.md](collision-pairs.md#quirks) | `CylinderWall_Overlap`, open wall: an edge counts as touching whenever the signed distance to its infinite line is below the radius, including any negative distance (centre behind the line) and any position beyond the edge's ends. | yes |
+| Q-1578 | [collision-pairs.md](collision-pairs.md#quirks) | `CylinderWall_Collide`, closed wall: a corner hit sets the depth and normal unconditionally, so a later shallower corner overrides an earlier deeper edge or corner. | yes |
+| Q-1579 | [collision-pairs.md](collision-pairs.md#quirks) | `CylinderWall_Collide`: the contact point is the cylinder centre pushed by the depth along the normal (not a point on the wall or on the cylinder surface). | yes |
+| Q-1580 | [collision-pairs.md](collision-pairs.md#quirks) | `AabbGeom_DebugDraw` builds a matrix and discards it: kind 3 geoms draw nothing in the debug view. | yes |
 
 New entries are added as the behaviour specs are written.

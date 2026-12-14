@@ -750,7 +750,7 @@ Original: func_089B56B4
      colour 0xFFFFFFFF. Vertex 1: u = `width`, v = `height` (each converted
      u32 → float → int), x = trunc((`scaledWidth` + `x`) + 0.5),
      y = trunc((`scaledHeight` + `y`) + 0.5), colour 0xFFFFFFFF. Draw it
-     (`Gfx_DrawSprites?(vertices, 1, −1)`).
+     (`Gfx_DrawSprites(vertices, 1, −1)`).
   6. Depth function 7, depth writes on. Draw buffer back to the frame buffer
      of step 1, width 512. Blend add, source alpha / one minus source alpha.
      Texture 8:8:8:8, no mips, linear; function modulate without alpha;
@@ -1044,7 +1044,7 @@ Original: func_089B6E4C
   `Gu_ListPosition`, `Gu_SetListPosition`, `Gu_SetMatrix`,
   `Material_Apply`, `screenTexture?` (the global texture it binds in
   `Gfx_CaptureScreenRegion`), `Gfx_AllocVertices?`, `Render_SetDepthFunc`,
-  `Render_SetDepthWrite`, `Gfx_DrawSprites?`, `RgbToHsv?`, `HsvToRgb?`,
+  `Render_SetDepthWrite`, `Gfx_DrawSprites`, `RgbToHsv?`, `HsvToRgb?`,
   `Reloc_Register?`, `Reloc_Lookup?`, `Mem_Alloc` (`Heap_Alloc`
   with alignment 4).
   The GE wrapper calls (filter, wrap, blend, copy image…) are the PSP

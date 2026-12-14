@@ -12,7 +12,7 @@ that saves, reloads, measures and draws them:
   set**;
 - **patch sets** (4 × 4 control-point surfaces; this page has the loader
   and the control-grid preparation, the rest is on the page of
-  `PatchGroup_Build?`);
+  `PatchMesh_Build`);
 - the **shadow-volume** pass that draws queued meshes into the stencil
   buffer and darkens the shadowed pixels;
 - the **quaternion and transform** helpers that sit in the same code area
@@ -83,14 +83,14 @@ bits are dropped, no rounding).
 |------|--------|
 | `Gu_ListPosition()` / `Gu_SetListPosition(p)` | where the next word of the current list goes ([platform.md](platform.md)) |
 | `Gu_Enable(s)` / `Gu_Disable(s)` | states: 4 blending, 5 back-face culling, 9 texturing, 10 lighting |
-| `Gu_BlendFunc?(op, src, dst, fixA, fixB)` | blend function ([system.md](system.md)) |
-| `Gu_StencilFunc?(f, ref, mask)` / `Gu_StencilOp?(fail, zfail, zpass)` | stencil test; ops 0 keep, 4 increment, 5 decrement |
+| `Gu_BlendFunc(op, src, dst, fixA, fixB)` | blend function ([system.md](system.md)) |
+| `Gu_StencilFunc(f, ref, mask)` / `Gu_StencilOp(fail, zfail, zpass)` | stencil test; ops 0 keep, 4 increment, 5 decrement |
 | `Gu_FrontFace(v)` | writes 0x9B000000 OR (1 if `v` is 0, else 0) |
 | `Gu_Color(c)` | material colour for all components |
 | `Gu_BoneMatrix(index, m)` | bone matrix `index` = the 12 values of rows 0–3, columns 0–2 of the 4×4 float matrix `m` |
-| `Gu_DrawArray?(prim, vtype, count, indices, vertices)` | draw (prim 3 = triangle list) |
+| `Gu_DrawArray(prim, vtype, count, indices, vertices)` | draw (prim 3 = triangle list) |
 | `Gfx_SetWorldMatrix?(m, cameraRelative, scale)` | the model matrix, its 3×3 part scaled by `scale` |
-| `Gfx_AllocRectVertices?(out, n)` / `Gfx_DrawRects?(v, n, z)` | 2D rectangles (the names used in [states.md](states.md)) |
+| `Gfx_AllocRectVertices?(out, n)` / `Gfx_DrawRects(v, n, z)` | 2D rectangles (the names used in [states.md](states.md)) |
 | `VertexFormat_Write?(format, buffer, index, morph, vertex)` | packs one generic vertex (below) into vertex `index` of morph target `morph` of `buffer`, in the layout of `format` |
 | `VertexFormat_Read?(format, buffer, index, morph, vertex)` | the reverse: unpacks it into a generic vertex |
 | `Vec3_Add?`, `Vec3_Sub?(out, a, b)` (= `a` − `b`), `Vec3_Scale?(out, v, s)`, `Vec3_Cross?(out, a, b)`, `Vec3_Length?(v)`, `Vec3_Normalize?(out, v)` (zero vector if the length is 0) | the vector helpers of the neighbouring page (VFPU, 3 components; they store 4 floats) |
@@ -369,7 +369,7 @@ Original: func_089AE8C4
 - **Description:** gathers the 16 control vertices of one patch, turns
   the grid so that its long edges run the same way, recentres its texture
   coordinates and writes the result into the patch's own buffer.
-- **Inputs:** `group`, the patch group of `PatchGroup_Build?` (its u32 at
+- **Inputs:** `group`, the patch group of `PatchMesh_Build` (its u32 at
   0x08 is the address of an array of per-patch buffer addresses);
   `patchIndex`; `indices`, 16 u16 vertex indices; `format`, the vertex
   format; `vertexData`, the group's packed vertices.
@@ -432,7 +432,7 @@ Original: func_089AED80
         `Material_SetBlendFunc(material, 0, 2, 3, 0xFFFFFF, 0xFFFFFF)`.
         Then the material's flags byte |= `bits`.
      5. `item` = `Mem_Alloc(0x1C)` → `set.items[r]`.
-        `PatchGroup_Build?(item, verts, patches, p, n, materials, rf,
+        `PatchMesh_Build(item, verts, patches, p, n, materials, rf,
         tint)`; then `item`'s f32 at 0x08 = `m`.
      6. `Heap_Free(&verts)`, `Heap_Free(&patches)`.
   4. `Reader_Close?(reader, 0)`.
@@ -503,7 +503,7 @@ Original: func_089AFCA4
      3 unchanged) and send that.
   3. `Gu_Enable(10)` (lighting).
   4. For each batch `b` (`batchCount` re-read): `Material_Apply(material)`,
-     then `Gu_DrawArray?(3, format GE type, indexCount, indices,
+     then `Gu_DrawArray(3, format GE type, indexCount, indices,
      vertices)`. **[quirk Q-1003]**
 
 ### Skin_Build (skin, record, materials)
@@ -548,23 +548,23 @@ Original: func_089B02DC
   2. `saved` = `depthWrite`. `front`, `back` = 0, 1 if `mirrorFaces?` is
      0, else 1, 0. `Render_SetDepthWrite(0)`;
      `Material_Apply(defaultMaterial?)`; `materialsOn` = 0;
-     `Gu_BlendFunc?(0, 10, 10, 0, 0xFFFFFF)` (colour unchanged).
+     `Gu_BlendFunc(0, 10, 10, 0, 0xFFFFFF)` (colour unchanged).
   3. Write: 0x21000001, 0x23000001, 0x17000000, 0x1E000000, 0x22000000,
      0x1D000001, 0x24000001, 0xDC0F0101 (stencil: always, ref 1, mask
      0x0F).
-  4. For each queue entry in order: `Gu_StencilOp?(0, 4, 0)`;
+  4. For each queue entry in order: `Gu_StencilOp(0, 4, 0)`;
      `Gu_FrontFace(back)`; `Mesh_Draw(mesh, matrix, 0x60000, 1)`;
-     `Gu_StencilOp?(0, 5, 0)`; `Gu_FrontFace(front)`; `Mesh_Draw(mesh,
+     `Gu_StencilOp(0, 5, 0)`; `Gu_FrontFace(front)`; `Mesh_Draw(mesh,
      matrix, 0x60000, 1)`.
-  5. `Gu_Disable(5)`; `Gu_StencilOp?(0, 0, 0)`; `Gu_StencilFunc?(3, 0,
+  5. `Gu_Disable(5)`; `Gu_StencilOp(0, 0, 0)`; `Gu_StencilFunc(3, 0,
      0x0F)` (not equal to 0); `materialsOn` = 1;
      `Material_Apply(defaultMaterial?)`.
   6. `Gfx_AllocRectVertices?(&v, 1)`. Corner 0: x 0, y 0, z 0xFFFF.
      Corner 1: x = screen width, y = screen height (each converted as an
      unsigned 32-bit value to float, truncated, stored as 16 bits), z
-     0xFFFF. `Gu_BlendFunc?(0, 2, 3, 0, 0)`; `Gu_Disable(9)`;
+     0xFFFF. `Gu_BlendFunc(0, 2, 3, 0, 0)`; `Gu_Disable(9)`;
      `Gu_Disable(10)`; `Gu_Color(0xFFFFFFFF)`; both corners' colour =
-     0x80000000; `Gu_Enable(4)`; `Gfx_DrawRects?(v, 1, 0xFFFF)`;
+     0x80000000; `Gu_Enable(4)`; `Gfx_DrawRects(v, 1, 0xFFFF)`;
      `Gu_Disable(4)`.
   7. Write 0x22000001, 0x24000000.
   8. `Render_SetDepthWrite(saved)`.
@@ -1109,10 +1109,10 @@ Original: func_089B3F7C
 ## Open questions
 
 - Functions outside this page, provisional names: `Model_Unpack?` (the
-  caller of the four `*_Unpack` functions), `PatchGroup_Build?`,
+  caller of the four `*_Unpack` functions), `PatchMesh_Build`,
   `Gfx_SetWorldMatrix?`, `VertexFormat_Write?`, `VertexFormat_Read?`,
-  `Gu_BoneMatrix`, `Gu_DrawArray?`, `Gu_FrontFace`, `Gu_StencilOp?`,
-  `Gu_StencilFunc?`, `Gu_BlendFunc?`, `Gu_Enable`, `Gu_Disable`,
+  `Gu_BoneMatrix`, `Gu_DrawArray`, `Gu_FrontFace`, `Gu_StencilOp`,
+  `Gu_StencilFunc`, `Gu_BlendFunc`, `Gu_Enable`, `Gu_Disable`,
   `Gu_Color`, the `Vec3_*?` helpers, the packed-record accessors
   (`MeshRec_*?`, `PatchRec_*?`, `SkinRec?`, `SkinMeshRec_*?`), and
   `defaultMaterial?`, `mirrorFaces?`.

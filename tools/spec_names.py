@@ -34,7 +34,9 @@ def real_names():
     for path in glob.glob(os.path.join(SPECS, "*.md")):
         text = open(path, encoding="utf-8").read()
         for m in re.finditer(r"^### (.+?)\n(.*?)(?=^### |^## |\Z)", text, re.M | re.S):
-            heads = [h.strip().split(" (")[0].split("(")[0].strip() for h in m.group(1).split(",")]
+            # "Name (a, b) -> r" or "A, B, C" (several functions in one entry)
+            head = re.sub(r"\s*\(.*$", "", m.group(1)) if "(" in m.group(1) else m.group(1)
+            heads = [h.strip() for h in head.split(",")]
             heads = [h for h in heads if re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", h)]
             addrs = re.findall(r"^Original:\s*(func_[0-9A-F]{8})", m.group(2), re.M)
             if len(heads) == len(addrs):
