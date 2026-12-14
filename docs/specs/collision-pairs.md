@@ -137,7 +137,7 @@ Fields used on this page:
 | 0x18 | ptr | the first contact record of the joint |
 | 0x1C | u32 | number of contact records (0 = no detail) |
 
-`World_AddJoint` fills a joint through `Joint_Set?` (outside this page),
+`World_AddJoint` fills a joint through `Joint_Set` (outside this page),
 which stores: object A at 0x10, object B at 0x14, the vector's x, y, z at
 0x00–0x08, 0.0 at 0x0C, and the two remaining arguments at 0x18 and 0x1C.
 The geom-pair dispatcher passes the push-out vector, the address of the
@@ -168,11 +168,11 @@ first contact record and the contact count.
 | Offset | Type | Meaning |
 |--------|------|---------|
 | 0x00, 0x04, 0x08 | ptr | endpoint arrays for axes x, y, z |
-| 0x0C | ptr | pair set (a hash set of object pairs, built by `PairSet_Construct?`, outside this page) |
+| 0x0C | ptr | pair set (a hash set of object pairs, built by `PairSet_Construct`, outside this page) |
 | 0x10 | s32 | endpoints in use on each axis (2 per object) |
 | 0x14 | s32 | endpoint capacity per axis (2 × object capacity) |
 | 0x18 | f32 | 100000.0 (set, never read on this page) |
-| 0x1C | ptr | group matrix: 32 × u32. Groups `a` and `b` may collide when bit (`b` − 1) of word (`a` − 1) is set (`Groups_Allowed?`). Created with every bit set. |
+| 0x1C | ptr | group matrix: 32 × u32. Groups `a` and `b` may collide when bit (`b` − 1) of word (`a` − 1) is set (`Groups_Allowed`). Created with every bit set. |
 | 0x20 | ptr[64] | gathered objects (`Sap_GatherAt`) |
 | 0x120 | u32 | number of gathered objects |
 | 0x124 | ptr | visit counters: one u8 per object serial number, `visitSize` bytes |
@@ -195,7 +195,7 @@ index for axis `a` and end `e` (0 min, 1 max) is at object 0x20 +
 #### Pair record (passed to the pair set)
 
 12 bytes: 0x00 unused, 0x04 first object, 0x08 second object.
-`PairSet_Add?` and `PairSet_Remove?` take its address.
+`PairSet_Add` and `PairSet_Remove` take its address.
 
 ### Hit record (0x50 bytes, ray casts)
 
@@ -416,13 +416,13 @@ Original: func_0897D314
   (0x08).
 - **Behaviour:**
   1. Put the list cursor on the first object (world 0x15C) with
-     `List_SetCursor?`. Read the object count (0x160) once.
+     `List_SetCursor`. Read the object count (0x160) once.
   2. Repeat count times: take the object under the cursor
-     (`List_Current?`). If `Groups_Allowed?(world 0x2C, object group,
+     (`List_Current`). If `Groups_Allowed(world 0x2C, object group,
      group)` is non-zero, `Body_BoundsContain(object, point)` is
      non-zero and `Body_ContainsPoint(object, point)` is non-zero,
      return the object's user id (the cursor stays on it). Otherwise
-     advance the cursor to the object's `next` (`List_Next?`).
+     advance the cursor to the object's `next` (`List_Next`).
   3. Return −1.
 
 ### World_AddJoint (world, objectA, objectB, vector, extra1, extra2)
@@ -434,7 +434,7 @@ Original: func_0897D3FC
 - **Output:** none.
 - **Behaviour:**
   1. If joints in use (0x140) < capacity (0x144) (unsigned): call
-     `Joint_Set?(joint array + 0x20 × in use, objectA, objectB, vector,
+     `Joint_Set(joint array + 0x20 × in use, objectA, objectB, vector,
      extra1, extra2)` and add 1 to joints in use.
   2. Otherwise do nothing.
 
@@ -652,7 +652,7 @@ Original: func_089831B0
 - **Inputs:** `index`, u32; `axis` 0–2; the fourth argument is ignored.
 - **Behaviour:** **[exact]** `v` = endpoint[`index`].coordinate, read
   once. `E` is the moving endpoint and `O` the endpoint it passes.
-  "Pair check" means: the two objects differ, `Groups_Allowed?(group
+  "Pair check" means: the two objects differ, `Groups_Allowed(group
   matrix, first group, second group)` is non-zero and (only where said)
   `Sap_BoundsOverlap(space, first, second)` is 1.
   1. Downward pass, only if `index` ≠ 0: for `k` = `index` − 1 down to 0:
@@ -662,10 +662,10 @@ Original: func_089831B0
      - `E` max, `O` max, or `E` min, `O` min: exchange the two open
        counts (each position keeps its count).
      - `E` max, `O` min: if the pair check (without overlap) passes for
-       (E's object, O's object), `PairSet_Remove?` that pair. Then
+       (E's object, O's object), `PairSet_Remove` that pair. Then
        subtract 1 from both open counts.
      - `E` min, `O` max: if the pair check with overlap passes for
-       (E's object, O's object), `PairSet_Add?` that pair. Then add 1 to
+       (E's object, O's object), `PairSet_Add` that pair. Then add 1 to
        both open counts.
   2. Upward pass, only if `index` < count − 1: for `k` = `index` + 1
      while `k` − 1 < count − 1 (count re-read after each step): stop if
@@ -687,9 +687,9 @@ Original: func_0898370C
   object whose interval overlaps its own on this axis and whose boxes
   overlap.
 - **Behaviour:** **[exact]** `A` = the object of endpoint `minIndex`.
-  "Try" an object `B` means: if `Groups_Allowed?(group matrix, A's
+  "Try" an object `B` means: if `Groups_Allowed(group matrix, A's
   group, B's group)` and `Sap_BoundsOverlap(space, A, B)`, call
-  `PairSet_Add?` with the pair (A, B).
+  `PairSet_Add` with the pair (A, B).
   1. For `k` from `minIndex` + 1 while `k` < `maxIndex` (unsigned): if
      endpoint `k` is a min, try its object.
   2. If `minIndex` ≠ 0: `c` = open count of endpoint `minIndex`. Walk `k`
@@ -709,7 +709,7 @@ Original: func_089838C8
      endpoint `index`'s open count `c` is 0.
   2. Walk `k` = `index` − 1 downwards while `c` ≠ 0: if endpoint `k` is a
      min and its object's max index on this axis ≥ `index` (unsigned):
-     if `Groups_Allowed?(group matrix, object's group, group)` and the
+     if `Groups_Allowed(group matrix, object's group, group)` and the
      gathered count < 64: add 1 to the object's visit counter (u8 at
      visit counters + serial number) and append the object to the
      gathered list. Then subtract 1 from `c` (whether or not it was
@@ -722,11 +722,11 @@ Original: func_08983A08
 - **Behaviour:**
   1. For each axis: array = `Mem_Alloc(capacity × 32)`.
   2. Endpoint count = 0.
-  3. `Mem_Alloc(0x14)`; if it succeeded, `PairSet_Construct?(it,
+  3. `Mem_Alloc(0x14)`; if it succeeded, `PairSet_Construct(it,
      pairCapacity)`. Store it (or 0) at 0x0C.
   4. 0x14 = `capacity` × 2; 0x18 = 100000.0.
   5. `Mem_Alloc(0x80)`; if it succeeded, set all 32 words to
-     0xFFFFFFFF (`GroupMatrix_Init?`). Store it (or 0) at 0x1C.
+     0xFFFFFFFF (`GroupMatrix_Init`). Store it (or 0) at 0x1C.
   6. Visit counters = `Heap_Alloc(4, capacity + 256)`; `visitSize` =
      `capacity` + 256.
 
@@ -736,7 +736,7 @@ Original: func_08983B24
 
 - **Behaviour:**
   1. `Heap_Free` each axis array (by reference, so they become 0).
-  2. `PairSet_Destroy?(pair set, 3)` (frees its tables and itself).
+  2. `PairSet_Destroy(pair set, 3)` (frees its tables and itself).
   3. `Heap_Free` a copy of the group matrix pointer (the field itself
      keeps the stale address).
   4. `Heap_Free` the visit counters (by reference).
@@ -759,7 +759,7 @@ Original: func_08983B9C
 Original: func_08983CA4
 
 - **Behaviour:**
-  1. `PairSet_RemoveObject?(pair set, object)`.
+  1. `PairSet_RemoveObject(pair set, object)`.
   2. `Sap_RemoveEndpoints` on axes 0, 1, 2 with the object's indices
      (each read just before its call).
   3. Subtract 2 from count; clear the in-space flag; set all six
@@ -787,7 +787,7 @@ Original: func_08983E94
 
 Original: func_08983EA0
 
-- **Output:** `PairSet_GetNth?(pair set, n)`: the `n`-th used pair
+- **Output:** `PairSet_GetNth(pair set, n)`: the `n`-th used pair
   record, or 0.
 
 ### Sap_RayCast (space, start, end, hit, group, user) -> 0 or 1
@@ -826,7 +826,7 @@ Original: func_08983EBC
         x endpoint[`ix`] is a min, `g` = its object; `ix` += 1. Else:
         `ix` −= 1; if x endpoint[`ix`] is a max, `g` = its object.
         Otherwise the same on z with `tz`, `sz`, `iz`.
-     4. If there is a `g` and `Groups_Allowed?(group matrix, g's group,
+     4. If there is a `g` and `Groups_Allowed(group matrix, g's group,
         group)`: add 1 to its visit counter; if it is now 2, test `g`.
      5. `pos` = `Vec_Add(pos, step)`.
      6. If end.x ≤ start.x: stop if pos.x < end.x. Else stop if not
@@ -1152,7 +1152,7 @@ Original: func_0897DEC4
      start corners (outer) and A edge start corners (inner), using the
      per-axis start lists (x: 0, 2, 4, 6; y: 0, 1, 2, 3; z: **2, 3, 7**,
      quirk Q-1530). For each pair (`Pb` from B, `Pa` from A) **[exact]**:
-     1. `Ray_PlaneParam?(Pb, V, Pa, m)` (see below); if it fails, skip.
+     1. `Plane_RayParam(Pb, V, Pa, m)` (see below); if it fails, skip.
         Otherwise `t` is its result; skip unless 0 < `t` < `eB`ⱼ × 2.0.
      2. `Q` = `Pb` + `V`·`t` (`Vec_Scale`, then `Vec_Add`); `W` =
         `Vec_Sub(Q, Pa)`; `C` = `Vec_Cross(W, U)`.
@@ -1163,7 +1163,7 @@ Original: func_0897DEC4
      5. If `s` < `best`: `best` = `s`, `edgeFound` = 1, edge point =
         `Pa` + `C`.
 
-     `Ray_PlaneParam?(origin, dir, point, normal)`: `den` =
+     `Plane_RayParam(origin, dir, point, normal)`: `den` =
      `Vec_Dot(dir, normal)`; fails if −0.000001 ≤ `den` ≤ 0.000001;
      otherwise the result is (`Vec_Dot(point, normal)` −
      `Vec_Dot(origin, normal)`) / `den`.
@@ -1713,11 +1713,11 @@ Original: func_08985CD8
 - The joint vector set by `World_AddJoint` is the push-out vector from the
   handler's Collide; its consumer (the solver) is outside this page.
 - Outside functions with provisional names: `Body_Init`,
-  `Body_BoundsContain`, `Body_ContainsPoint`, `List_SetCursor?`,
-  `List_Current?`, `List_Next?`, `Joint_Set?`, `Groups_Allowed?`,
-  `GroupMatrix_Init?`, `PairSet_Construct?`, `PairSet_Destroy?`,
-  `PairSet_Add?`, `PairSet_Remove?`, `PairSet_RemoveObject?`,
-  `PairSet_GetNth?`, `World_SegmentTestBody`, `Ray_PlaneParam?`,
+  `Body_BoundsContain`, `Body_ContainsPoint`, `List_SetCursor`,
+  `List_Current`, `List_Next`, `Joint_Set`, `Groups_Allowed`,
+  `GroupMatrix_Init`, `PairSet_Construct`, `PairSet_Destroy`,
+  `PairSet_Add`, `PairSet_Remove`, `PairSet_RemoveObject`,
+  `PairSet_GetNth`, `World_SegmentTestBody`, `Plane_RayParam`,
   `Grid_HeightAt`.
 - `refA`/`refB` are copies of each collision object's field 0x10, which
   some object classes fill from their position at update time; whether it
@@ -1726,7 +1726,7 @@ Original: func_08985CD8
 - `invA`/`invB` come from vtable offset 0x80 and `matA`/`matB` from 0x68;
   the code treats the former as world-to-box and the latter as box-to-world
   (Overlap uses the same pair). Confirm with the object class pages.
-- `Ray_PlaneParam?` is outside this batch; its behaviour is
+- `Plane_RayParam` is outside this batch; its behaviour is
   given inline above.
 - Coefficients 0x08 / 0x0C of the shape data are presumably friction and
   restitution; check against their users.

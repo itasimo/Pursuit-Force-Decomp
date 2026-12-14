@@ -110,7 +110,7 @@ string numbers as defined there; the comparison is unsigned 32-bit), the
 string N; otherwise the empty string. The count is read again at every
 lookup. `fontMain` is the loaded font used with it.
 
-`Font_DrawText?(font, 0, position, colour, a, b, 8, text, scale, −1.0)`
+`Font_DrawText(font, 0, position, colour, a, b, 8, text, scale, −1.0)`
 draws one text; its two flag arguments `a` and `b` and the value 8 are passed
 exactly as listed in each entry (their meaning belongs to the font page).
 Colours are 32-bit values written as `0xAABBGGRR` numbers exactly as the
@@ -217,7 +217,7 @@ Original: func_088F5C38
 - **Behaviour:** **[exact]** the calls in this order:
   1. If the state's `busy` byte is non-zero, call `Frame_Start()`.
      **[quirk Q-400]**
-  2. `Materials_AdvanceClock(frameTime)`, `FrameFlag_Clear?()`,
+  2. `Materials_AdvanceClock(frameTime)`, `Glows_Clear()`,
      `Vehicles_PreUpdate?()`, `Weapons_PreUpdate?()`,
      `Environment_Tick?()` (empty), `Players_Update?()`,
      `AttackPatterns_Update?()`.
@@ -239,7 +239,7 @@ Original: func_088F5C38
   9. If `gameMode` is 2, call `Ghost_Update?()`.
   10. `Misc_Update?()`, `Player_Update?()`, `GameMode_UpdateC?()`,
       `Vehicles_UpdateC?()`, `Objects_UpdateC?()`, `Effects_Update?()`,
-      `Scene_Update?()`, `Weapons_UpdateC?()`,
+      `Particles_Update()`, `Weapons_UpdateC?()`,
       `Landscape_UpdateTrafficLights?()`, `AI_Update?()`,
       `Sound3D_LateUpdate?()`.
 
@@ -262,7 +262,7 @@ Original: func_088F5E70
   1. `Players_LateUpdate?()`.
   2. If `Cutscene_IsPlaying?()` is false and `cutsceneBlock` is 0, call
      `Characters_LateUpdate?()`, `Vehicles_LateUpdate?()`,
-     `Objects_LateUpdate?()`, `Scene_LateUpdate?()`.
+     `Objects_LateUpdate?()`, `Particles_StreamStatic()`.
   3. If `GameMode_IsFinished?()` is non-zero, stop here.
   4. The pause button counts when bit 0 of the controls byte at 0x12 is set
      and either `gameMode` is not 0 or `missionMessage` is −1. If it does
@@ -298,10 +298,10 @@ Original: func_088F5FBC
      0x17000000 written at the list's current position, which then moves
      on by 4 bytes). It does not go through `Lighting_Enable`, so that
      function's remembered setting stays 1.
-  4. `Scene_Render?(first pass)`, `Effects_DrawD?()`,
+  4. `Particles_Render(first pass)`, `Effects_DrawD?()`,
      `Effects_DrawPass?(first pass)`, `Hud_Draw?()`, `Effects_DrawE?()`.
   5. If `second`: `View_SetFog?(mainView, 0.5, 500.0, 4096.0)`, clear the
-     depth buffer (`Gu_Clear(4)`), `Scene_Render?(second pass)`,
+     depth buffer (`Gu_Clear(4)`), `Particles_Render(second pass)`,
      `Effects_DrawPass?(second pass)`.
   6. `Vehicles_DrawLate?()`.
   7. If `second`: `View_SetFog?(mainView, 5.0, 500.0, 4096.0)`.
@@ -387,7 +387,7 @@ Original: func_088F6AA4
   5. `MissionHandler_Unload?()`, `Results_Unload?()`,
      `GameMode_UnloadA?()`, `Empty_085()` (empty),
      `Empty_093()` (empty), `Effects_Unload?()`,
-     `Scene_Destroy?()`, `Cutscene_Unload?()`, `AttackPatterns_Unload?()`,
+     `Particles_Destroy()`, `Cutscene_Unload?()`, `AttackPatterns_Unload?()`,
      `Objects_Unload?()`, `Vehicles_Unload?()`, `Characters_Unload?()`,
      `Misc_Unload?()`, `Weapons_UnloadB?()`, `AI_Unload?()`,
      `Surfaces_Unload()`, `Weapons_Unload?()`, `Player_Unload?()`,
@@ -435,10 +435,10 @@ Original: func_088F65DC
        `LevelStart_LateUpdate`).
   7. Store `Players_GetCharacterIndex?(0)` at offset 0xF4 of the `player`
      object, then call `Ghost_Start?()`.
-  8. `Effects_Start?()`, `Scene_Reset?()`, `Players_LateUpdate?()`,
+  8. `Effects_Start?()`, `Particles_Reset()`, `Players_LateUpdate?()`,
      `AttackPatterns_Start?()`, `AttackPatterns_Tick?()`,
      `Vehicles_LateUpdate?()`, `Characters_LateUpdate?()`,
-     `Scene_LateUpdate?()`, `Objects_LateUpdate?()`.
+     `Particles_StreamStatic()`, `Objects_LateUpdate?()`.
   9. Hot-lap save: only if `levelEnded` is 0, `settings[0x334]` (u32) is
      less than 32, `gameMode` is 2 and `hotlapAsked` is 0:
      1. If `MemoryCard_IsInserted()` returns 1:
@@ -686,8 +686,8 @@ Original: func_08968B24
 - **Description:** S11's Update: frees the frontend and goes to the level
   loader.
 - **Behaviour:** **[exact]** order: `FrontendMenus_Destroy?()`,
-  `Frontend_UnloadModels?()`, `Frontend_UnloadExtra?()`,
-  `Scene_Destroy?()`, `Unlocks_FreeList()`, `Leaderboard_Unload()`,
+  `Frontend_UnloadModels?()`, `Effects_FreePool()`,
+  `Particles_Destroy()`, `Unlocks_FreeList()`, `Leaderboard_Unload()`,
   `Frontend_UnloadSounds?()`, `Text_Unload()`, switch to S1
   (LevelLoad), `Heap_DebugHook("End frontend", 0)`.
 
@@ -698,8 +698,8 @@ Original: func_0896855C
 - **Description:** the frontend's loader (run by `Loading_Run?` while the
   loading screen shows).
 - **Behaviour:** **[exact]** order: `Leaderboard_Load()`,
-  `Frontend_LoadSounds?()`, `Unlocks_Prepare()`, `Scene_Create?(32, 32,
-  32)`, `Frontend_LoadExtra?()`, `Frontend_LoadModels?()`,
+  `Frontend_LoadSounds?()`, `Unlocks_Prepare()`, `Particles_Create(32, 32,
+  32)`, `Effects_CreatePool()`, `Frontend_LoadModels?()`,
   `FrontendMenus_Create?()`, `Input_SetRepeatTiming(4)`.
 
 ### Frontend_LoadFinish ()
@@ -734,7 +734,7 @@ Original: func_089685FC
      4. `Material_Apply(sprite, 0)`, `Gfx_DrawSprites(vertices, 1, 0xFFFF)`.
      5. Text position: x = (screen width at `mainView` + 0xD4, read as u32
         and converted to f32) × 0.5, y = 242.0. Look up text string 28.
-        `Font_DrawText?(fontMain, 0, position, 0xFFD0D0D0, 1, 0, 8, text,
+        `Font_DrawText(fontMain, 0, position, 0xFFD0D0D0, 1, 0, 8, text,
         0.65, −1.0)`.
      6. `Render_Flush(0)` (empty), `Render_EndFrame(1)`.
   4. `Texture_Free(texture)`, `Heap_Free(texture variable)`,
@@ -809,14 +809,14 @@ Original: func_08968FF4
      `Mission_FindIndex(group name)`; if `m` is not negative, for
      each child group of that group: clear a local unlock set, fill it with
      `Unlocks_ParseGroup(child, set)`, then `Unlocks_SetSource(set, 0, m)`.
-     Then `Ini_Free?(tree, 3)`.
+     Then `Ini_Free(tree, 3)`.
   3. `Data\RaceUnlocks.inp`: if loaded, for each child group of the root
      group: `m` = `Mission_FindIndex(group name)`; if `m` is not
      negative, `r` = `Races_IndexFromMission?(m)`; if `r` is not negative,
      clear a local set, `Unlocks_ParseGroup(the group itself, set)`,
-     `Unlocks_SetSource(set, 1, r)`. Then `Ini_Free?(tree, 3)`.
+     `Unlocks_SetSource(set, 1, r)`. Then `Ini_Free(tree, 3)`.
   4. `Data\RankUnlocks.inp`: if loaded, for rank 0 to 5:
-     `group` = `Ini_FindGroup?(tree, rank name)`; if found,
+     `group` = `Ini_FindGroup(tree, rank name)`; if found,
      `Unlocks_ParseGroup(group, rankUnlocks[rank])` and
      `Unlocks_SetSource(rankUnlocks[rank], 2, rank)`. The tree is not freed.
      **[quirk Q-403]**
@@ -957,7 +957,7 @@ Original: func_088F5380
 - **Behaviour:** **[exact]**, positions as (x, y):
   1. If the page kind is 2, 7 or 8, stop.
   2. `ResultsPanel_DrawFrame?(panel)`.
-  3. Text string 153 at (10.0, 5.0): `Font_DrawText?(fontMain, 0, pos,
+  3. Text string 153 at (10.0, 5.0): `Font_DrawText(fontMain, 0, pos,
      0xFFFFFFFF, 0, 1, 8, text, 0.6, −1.0)`.
   4. `ResultsPanel_DrawDate?(panel)`.
   5. `Mission_GetAreaAndNumber(settings[0x14], case, number)` (two
@@ -971,7 +971,7 @@ Original: func_088F5380
   7. If the flag at 0x1E is 0:
      1. Text string 133 at (155.0, 98.0), colour 0xFFFFFFFF, a = 1, b = 0,
         scale 0.7.
-     2. `Font_DrawTime?(fontMain, 0, (104.0, 130.0), 0xFFBBF4FF, 0, 0, 8,
+     2. `Font_DrawTime(fontMain, 0, (104.0, 130.0), 0xFFBBF4FF, 0, 0, 8,
         byte 0x16, byte 0x15, byte 0x14, 1, 0, scale 1.0)`.
      Otherwise: text string 96 at (160.0, 105.0), colour 0xFFFFFFFF,
      a = 1, b = 1, scale 0.8.

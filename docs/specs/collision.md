@@ -381,7 +381,7 @@ Original: func_0896E33C
      return it.
   2. Otherwise: allocate 0xF0 bytes with `Heap_Alloc(16, 0xF0)`. If that
      gives 0 return 0. Otherwise construct a shape trigger with
-     `ShapeTrigger_Init?(body, shape)` (kind 3, shape set) and return it.
+     `ShapeTrigger_Init(body, shape)` (kind 3, shape set) and return it.
 
 ### Body_PlaceAndRefresh (body, position, vector50)
 
@@ -480,7 +480,7 @@ Original: func_0896E5C4
 - **Output:** none.
 - **Reads / changes:** the world's group table.
 - **Behaviour:**
-  1. Call `GroupTable_Disable?(group table, groupA, groupB)`: in the word
+  1. Call `GroupTable_Disable(group table, groupA, groupB)`: in the word
      for `groupA` clear bit `groupB − 1`, then in the word for `groupB`
      clear bit `groupA − 1`.
 
@@ -1132,9 +1132,9 @@ Original: func_08970540
   `World_UpdateBodies`, `World_BroadcastBodies`, `World_ProbeGround`,
   `World_ProbeGroundAlt` (and its `option`), `World_FindObject`,
   `World_GetJoint`, `World_ClearJoints`, `ObjectList_Relocate`,
-  `World_AddJoint`, `GroupTable_Disable?`, `Coll_SetOffset`,
+  `World_AddJoint`, `GroupTable_Disable`, `Coll_SetOffset`,
   `Water_SetTextures`, `Water_ClearTextures`, `AabbGeom_Construct`,
-  `ShapeTrigger_Init?`, `AabbGeom_UpdateBroadphase`, `Water_HeightAt`,
+  `ShapeTrigger_Init`, `AabbGeom_UpdateBroadphase`, `Water_HeightAt`,
   `Grid_HeightAt`, `Grid_DebugDrawAt`, `Sap_GetBounds`,
   `RayMesh_HitDirect`.
 - What the world floats at 0x138 and 0x17C, the dynamic body's flag 0x169

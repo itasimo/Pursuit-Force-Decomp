@@ -34,9 +34,9 @@ All integers are little-endian. "Case-insensitive equal" always means
 | Name used here | What it does (as far as this page needs) |
 |----------------|-------------------------------------------|
 | `Data_LoadFile?(name, sizeOut, fromEnd)` | loads a whole file (from `ALL.PAK` or loose) into heap memory; returns its address or 0; writes the size to `sizeOut` when given. `fromEnd` 1 allocates from the end of the heap. |
-| `Inp_Load?(name)` | loads an `.inp` file into a tree whose node pointers are addresses; returns the tree or 0 |
-| `Inp_FindGroup?(tree, name)` | searches the tree (depth first) for a group whose name is case-insensitive equal to `name`; returns the group node or 0. Group and pair nodes have the layout of [../formats/inp.md](../formats/inp.md) (group 0x10: first pair; pair 0x00: next, 0x04: key, 0x08: value). |
-| `Lighting_Apply?(set, 0)` | makes a light set (one 0x84-byte record) the active scene lighting |
+| `Table_Load(name)` | loads an `.inp` file into a tree whose node pointers are addresses; returns the tree or 0 |
+| `Ini_FindGroup(tree, name)` | searches the tree (depth first) for a group whose name is case-insensitive equal to `name`; returns the group node or 0. Group and pair nodes have the layout of [../formats/inp.md](../formats/inp.md) (group 0x10: first pair; pair 0x00: next, 0x04: key, 0x08: value). |
+| `Lighting_Apply(set, 0)` | makes a light set (one 0x84-byte record) the active scene lighting |
 | `Timer_Update?`, `Timer_ElapsedMs?`, `Timer_Reset?`, `Timer_Destroy?` | a stopwatch object that starts each junction (see below). `Timer_ElapsedMs?` updates the stopwatch and returns the elapsed time in milliseconds (s32). |
 | `Session_Reset?(session)` | fills a session record with the new-game values (see the session table) |
 | `Session_OptionsDiffer?(a, b)` | non-zero when the option fields of two sessions differ |
@@ -378,7 +378,7 @@ Original: func_0884F674
 Original: func_0884F680
 
 - **Behaviour:**
-  1. Call `Lighting_Apply?(slot 0, 0)`.
+  1. Call `Lighting_Apply(slot 0, 0)`.
   2. Set `currentLightSlot` to 0.
 
 ### LightSets_Select (slot)
@@ -389,7 +389,7 @@ Original: func_0884F6AC
 - **Behaviour:**
   1. If `slot` equals `currentLightSlot`, do nothing.
   2. Read slot `slot` (no range check). If it is 0, do nothing.
-  3. Otherwise call `Lighting_Apply?(that light set, 0)` and set
+  3. Otherwise call `Lighting_Apply(that light set, 0)` and set
      `currentLightSlot` to `slot`.
 
 ### TrafficLight_SetPhase (group, phase)
@@ -597,8 +597,8 @@ Original: func_0884FF54
   `generateTraffic`, and through `Mission_SelectByName` the current mission
   and `missionValue`.
 - **Behaviour:**
-  1. `tree` = `Inp_Load?(name)`. If 0, return.
-  2. `group` = `Inp_FindGroup?(tree, "GameData")`. If 0, return. Take the
+  1. `tree` = `Table_Load(name)`. If 0, return.
+  2. `group` = `Ini_FindGroup(tree, "GameData")`. If 0, return. Take the
      group's first pair; if there is none, return.
   3. For each pair, in list order, compare its key (case-insensitive) with
      these names in this order and act on the first that matches:
@@ -1167,8 +1167,8 @@ Original: func_08851E10
 - The highest possible `Session_CompletionPercent`: 30 grade slots give up
   to 90 points and the per-mission records up to 31, so more than 105
   points (over 100%) may be possible.
-- The provisional names (`Data_LoadFile?`, `Inp_Load?`, `Inp_FindGroup?`,
-  `Lighting_Apply?`, `Timer_*?`, `Session_Reset?`,
+- The provisional names (`Data_LoadFile?`, `Table_Load`, `Ini_FindGroup`,
+  `Lighting_Apply`, `Timer_*?`, `Session_Reset?`,
   `Session_OptionsDiffer?`, `Session_GetMissionGrade?`,
   `LeaderTable_Init?`, `LeaderTable_Merge?`, `System_GetLanguage?`,
   `Lib_Sprintf?`, `Lib_Atoi?`, `SaveDialog_*?`, `MemoryStick_Inserted?`,

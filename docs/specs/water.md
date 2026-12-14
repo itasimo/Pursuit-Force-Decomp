@@ -1134,7 +1134,7 @@ Original: func_0897C2F4
 Original: func_0897C378
 
 - **Behaviour:**
-  1. For i below the contact count (re-read): `Contact_Process?(contacts +
+  1. For i below the contact count (re-read): `Contact_Process(contacts +
      32 × i)`.
 
 ### World_Construct (world, a, b, contactCapacity, poolSize) -> world
@@ -1142,7 +1142,7 @@ Original: func_0897C378
 Original: func_0897C3DC
 
 - **Behaviour:**
-  1. `List_Init?(world)`; gravity field = 0.0; `Sap_Init(broad phase, a,
+  1. `List_Init(world)`; gravity field = 0.0; `Sap_Init(broad phase, a,
      b)`.
   2. Contact count 0, capacity `contactCapacity`, contacts =
      `Heap_Alloc(16, 32 × contactCapacity)`.
@@ -1157,7 +1157,7 @@ Original: func_0897C4A0
 - **Behaviour:**
   1. If `world` is none, return. `Sap_Free(broad phase)`;
      `Heap_Free(&contacts)`; `ContactPool_Free(world + 0x16C)`;
-     `List_Destroy?(world, 2)`.
+     `List_Destroy(world, 2)`.
   2. If `flags` bit 0: free `world` itself.
 
 ### World_Step (world, dt)
@@ -1180,7 +1180,7 @@ Original: func_0897C55C
   3. No shape or another type: if `kind` ≠ 2: `dynamicCount` − 1; if
      `firstDynamic` is the body it becomes the body's next (no zero test).
      Kind 2: `staticCount` − 1; `firstStatic` as for water.
-  4. `Sap_Remove(broad phase, body)`; `List_Remove?(world, body)`; set
+  4. `Sap_Remove(broad phase, body)`; `List_Remove(world, body)`; set
      `body.world` to none.
 
 ### World_Clear (world)
@@ -1201,11 +1201,11 @@ Original: func_0897C718
   then water, statics and dynamics.
 - **Behaviour:**
   1. If `body.world` is set, return.
-  2. Shape type 14: `List_PushFront?`; `terrainCount` + 1.
+  2. Shape type 14: `List_PushFront`; `terrainCount` + 1.
   3. Shape type 15: if `firstWater` exists, insert after it (cursor =
-     `firstWater`, `List_InsertAfter?`). Else if `firstDynamic` exists,
-     insert before it (`List_InsertBefore?`) and set `firstWater` to the
-     body; else `List_PushBack?` and set `firstWater`. Then
+     `firstWater`, `List_InsertAfter`). Else if `firstDynamic` exists,
+     insert before it (`List_InsertBefore`) and set `firstWater` to the
+     body; else `List_PushBack` and set `firstWater`. Then
      `Water_Reset(shape)`; call the body's slot 0x68 (get transform) and
      set `waterLevel` to the matrix's y translation (0x34); `terrainCount`
      + 1, `waterCount` + 1.
@@ -1213,7 +1213,7 @@ Original: func_0897C718
      before `firstDynamic` and set `firstStatic`; else push back and set
      `firstStatic`; `staticCount` + 1.
   5. Otherwise: if `firstDynamic` is none, set it to the body;
-     `List_PushBack?`; `dynamicCount` + 1.
+     `List_PushBack`; `dynamicCount` + 1.
   6. Set `body.world` to `world`; `Sap_Add(broad phase, body)`.
 
 ### World_UpdateBodies (world)
@@ -1239,7 +1239,7 @@ Original: func_0897CA80
 - **Output:** u8 1 when something was found.
 - **Behaviour:**
   1. Copy `point`. A work record's hint (0x4C) = `record.hint`.
-  2. `h` = `record.body`. If set, its group passes `Mask_Test?(group
+  2. `h` = `record.body`. If set, its group passes `Groups_Allowed(group
      table, h.group, mask)`, `Body_BoundsContainXZ(h, point)` and slot
      0xA0 (h, point, work) returns non-zero: copy the work record (0x50
      bytes) to `record`; return 1.
@@ -1323,12 +1323,12 @@ Original: func_0897D208
   next float from a 256-entry table and advances its state word),
   `Surface_NextFrame`, `Surface_BeginDraw`, `Surface_EndDraw`,
   `Surface_DrawAll`, `Surface_DrawInRect`, `Shape_ZeroTwoOutputs?`,
-  `Contact_Process?`, `Mask_Test?` (bit `mask` − 1 of the group table word
-  for `group`), the world list helpers `List_Init?`, `List_Destroy?`,
-  `List_PushFront?`, `List_PushBack?`, `List_InsertAfter?`,
-  `List_InsertBefore?`, `List_Remove?`, and the cursor helpers used by the
+  `Contact_Process`, `Groups_Allowed` (bit `mask` − 1 of the group table word
+  for `group`), the world list helpers `List_Init`, `List_Destroy`,
+  `List_PushFront`, `List_PushBack`, `List_InsertAfter`,
+  `List_InsertBefore`, `List_Remove`, and the cursor helpers used by the
   walks above (current, first, next, set).
-- `List_InsertBefore?` does not update the list's first body. If the first
+- `List_InsertBefore` does not update the list's first body. If the first
   dynamic body is also the first body in the list when the first water or
   static body is added, the new body may be unreachable from the head.
   To check against that helper's page.

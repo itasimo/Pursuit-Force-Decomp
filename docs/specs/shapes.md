@@ -175,7 +175,7 @@ Three f32 globals written by `RaySphere_Test` and read by
 #### Back-face flag
 
 `cullBackFaces`, u8, initial value 1, passed by the mesh handlers to
-`Ray_Triangle?` as its last input.
+`Triangle_RayHit` as its last input.
 
 ### Rigid body (0x180 bytes)
 
@@ -339,7 +339,7 @@ Original: func_08970668
      three u16 indices `a`, `b`, `c` from the index list at 6 bytes per
      triangle: build the triangle (vertex a, vertex c, vertex b) — note
      the order — as three vectors from the 12-byte vertices (w not set),
-     and call `Ray_Triangle?(triangle, S, D, &t, cullBackFaces)`. If it
+     and call `Triangle_RayHit(triangle, S, D, &t, cullBackFaces)`. If it
      returns non-zero and `t` < `best`, set `best` to `t` and `found` to
      `i`.
   4. If `found` is −1, return 0.
@@ -364,7 +364,7 @@ Original: func_089708F4
   2. `best` = 100000.0; `found` = −1.
   3. For each triangle `i` from 0 to count − 1 (u32): read three u16
      indices `a`, `b`, `c`, build (vertex a, vertex c, vertex b) and call
-     `Ray_Triangle?(triangle, start, D, &t, cullBackFaces)`; on non-zero
+     `Triangle_RayHit(triangle, start, D, &t, cullBackFaces)`; on non-zero
      with `t` < `best`, set `best` = `t`, `found` = `i`. The index list
      is stepped **8 bytes per triangle**, not 6 **[quirk Q-1300]**.
   4. If `found` is −1, return 0. Otherwise `hit[0x44]` = `found`,
@@ -427,7 +427,7 @@ Original: func_08971174
      (half, 0, −half).
   4. `N` = copy of the vector at shape+0x10. Try the faces in order,
      stopping at the first hit; a face is only tried when `Vec_Dot(N, D)`
-     < 0, and is tried with `Ray_Triangle?(face, S, D, &t, 1)`:
+     < 0, and is tried with `Triangle_RayHit(face, S, D, &t, 1)`:
      1. face (`T`, `B2`, `B1`) with `N` as copied;
      2. set `N.x` to −`N.x`; face (`T`, `B4`, `B3`);
      3. set `N.z` to `N.x` and `N.x` to 0; face (`T`, `B3`, `B2`);
@@ -492,7 +492,7 @@ Original: func_08971A58
   2. For `i` = 0 … `count` − 1 (u32): triangle number `k` = `first` +
      `i`; build (vertex a, vertex b, vertex c) from its three indices
      (x, y, z of the 16-byte vertices, w not set) and call
-     `Ray_Triangle?(triangle, start, dir, &t, 1)`. If non-zero and `t` <
+     `Triangle_RayHit(triangle, start, dir, &t, 1)`. If non-zero and `t` <
      `best`: `best` = `t`, `hit[0x4C]` = `k`, `found` = 1.
   3. If `found` is 0, return 0.
   4. `P` = `Vec_Scale(dir, best)`; `hit[0x10]` = `Vec_Add(start, P)`;
@@ -583,7 +583,7 @@ Original: func_08972224
         object whose method table is the box ray handler's, an identity
         matrix with row 3 = (`centre.xyz`, 1), and an identity matrix with
         row 3 = (−`centre.xyz`, 1).
-     3. Call `RayBox_Hit?(handlerObject, box, matrix, inverseMatrix, S,
+     3. Call `RayBox_Hit(handlerObject, box, matrix, inverseMatrix, S,
         E, local)`, ignoring its result, then set `S` =
         `Vec_Add(centre, local[0x30])` **[quirk Q-1306]**. (The box's
         method table is then reset to the base shape table and its u16 at
@@ -640,7 +640,7 @@ Original: func_08972B64
   1. `S`, `E` = copies of `start`, `end`; `D` = `Vec_Sub(E, S)`; `A` =
      point 0 (as a vector, w not set).
   2. For `i` = 0 … `n` − 2 (u32): `N` = normal `i` + 1, `B` = point `i` +
-     1. If `Vec_Dot(N, D)` < 0 and `Seg_CrossEdgeXZ?(S, E, A, B, &t, &u)`
+     1. If `Vec_Dot(N, D)` < 0 and `SegmentsXZ_Cross(S, E, A, B, &t, &u)`
      returns non-zero: `D` = `Vec_Scale(D, t)`; `hit[0x10]` =
      `Vec_Add(S, D)`; `hit[0x40]` = `Vec_Length(D)`; `hit[0x00]` = `N`
      (all 16 bytes; its w was never set); return 1. Then `A` = `B` (16
@@ -1400,9 +1400,9 @@ Original: func_08976E50
 
 ## Open questions
 
-- Functions outside this page, named provisionally: `Ray_Triangle?`
+- Functions outside this page, named provisionally: `Triangle_RayHit`
   (ray against one triangle; writes only the ray parameter),
-  `RayBox_Hit?` (the box ray handler's hit method), `Seg_CrossEdgeXZ?`
+  `RayBox_Hit` (the box ray handler's hit method), `SegmentsXZ_Cross`
   (segment against a wall edge), `ContactPool_Add`, `Sap_Update`,
   `Body_Init` (base constructor of bodies), `Body_ResetLinks`,
   `Water_Update`, `DebugTri_Clear`, `DebugTri_Add`.

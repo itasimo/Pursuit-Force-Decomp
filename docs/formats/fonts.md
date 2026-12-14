@@ -43,7 +43,7 @@ Observed on `Common` and `Font_JP_M10`. The tool does not depend on it.
 ...    [page k palette, pixels, header] for further pages
 T      texture list
 T+0x10 glyph records
-...    extra table (optional)
+...    kerning table (optional)
 ...    character map
 ...    font name string, padded
 ...    unknown 20 bytes
@@ -78,15 +78,29 @@ Page sizes seen: 512x512, 512x256, 256x256, 256x128, 128x64.
 |---|---|---|---|
 | +0x00 | 4 | u32 | ncodes, the number of character map entries: 0x100 or 0x10000 |
 | +0x04 | 4 | u32 | Pointer to the glyph records. Always T + 0x10 in the files checked. |
-| +0x08 | 4 | u32 | Pointer to an "extra" table, or 0. Docstring: "probably kerning; not decoded". Non-zero only in `Common`, `Font_Main_Small` and `Font_Speech`. |
+| +0x08 | 4 | u32 | Pointer to the kerning table, or 0. Non-zero only in `Common`, `Font_Main_Small` and `Font_Speech`. |
 | +0x0C | 16 | u32[4] | 0 |
 | +0x1C | 4 | u32 | Pointer to the character map (ncodes x u16) |
 | +0x20 | 4 | u32 | 1. This is the u32 that O points to. Meaning unknown. |
 | +0x24 | 4 | u32 | Docstring: "end". Always equals `charmap + 2*ncodes` in the files checked. It points at the NUL-terminated font name (e.g. `Common`, `Unicode`). |
 
+## Kerning table
+
+An array of 4-byte entries. Each glyph owns a run of them, given by its
+kerning count and first index (glyph fields 0x10 and 0x12):
+
+| Offset | Size | Type | Meaning |
+|--------|------|------|---------|
+| 0x00 | 1 | u8 | Code of the character that follows |
+| 0x01 | 1 | s8 | Adjustment added between the two characters |
+| 0x02 | 2 | – | Not read by the game |
+
+(How the game uses it: `FontFace_Kerning`,
+[../specs/ini-glow-font.md](../specs/ini-glow-font.md).)
+
 ## Glyph count
 
-There is no explicit count field. The tool computes it as `(next − glyphs) / 24`, where `next` is the smallest of `extra` and `charmap` that lies after `glyphs`. Examples: `Common` has 154 glyphs; `Font_JP_FE` has 935.
+There is no explicit count field. The tool computes it as `(next − glyphs) / 24`, where `next` is the smallest of the kerning table pointer and `charmap` that lies after `glyphs`. Examples: `Common` has 154 glyphs; `Font_JP_FE` has 935.
 
 ## Glyph record (24 bytes)
 
@@ -96,13 +110,13 @@ There is no explicit count field. The tool computes it as `(next − glyphs) / 2
 | 0x04 | 4 | f32 | v0, top |
 | 0x08 | 4 | f32 | u1, right |
 | 0x0C | 4 | f32 | v1, bottom |
-| 0x10 | 2 | s16 | a. Unknown; the docstring says "probably offsets/advance; unconfirmed". |
-| 0x12 | 2 | s16 | b. Unknown, as above. |
+| 0x10 | 2 | u16 | Number of kerning entries for this glyph. |
+| 0x12 | 2 | u16 | Index of this glyph's first kerning entry. |
 | 0x14 | 4 | u32 | Atlas page index |
 
 To get pixel coordinates, the tool multiplies u and v by the page width and height and rounds.
 
-`a` and `b` are 0 in every glyph of the JP/Korean fonts, `Font_Small` and `Font_DigitalNumbers`. They are non-zero in `Common`, `Font_Main_Small` and `Font_Speech` (`a` up to 24, `b` up to 351).
+The kerning count and index are 0 in every glyph of the JP/Korean fonts, `Font_Small` and `Font_DigitalNumbers`. They are non-zero in `Common`, `Font_Main_Small` and `Font_Speech` (count up to 24, index up to 351).
 
 ## Character map
 
@@ -132,8 +146,6 @@ To get pixel coordinates, the tool multiplies u and v by the page width and heig
 - Header 0x14–0x1F: unknown.
 - The info block's +0x20 field, always 1.
 - The 20 bytes between the 32-byte name field and the info block, e.g. `9A 00 00 00 07 00 00 00 26 00 00 00 FE FF FF FF 87 00 00 00` in `Common`.
-- The extra table (kerning, per the docstring, but not decoded).
-- Glyph fields `a` and `b`.
 
 ## Fixed tool issue: first atlas page of the JP/Korean fonts
 

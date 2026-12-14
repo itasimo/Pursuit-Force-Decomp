@@ -618,10 +618,10 @@ Original: func_08843EE8
      1. Set up a local reader over `data` with `Reader_Open?(reader, data,
         0)` (it owns the data).
      2. `model` = `Heap_Alloc(16, 0x3C)` (not checked).
-     3. Set the global `modelOptionC?` (u8) to `c`.
-     4. `Model_Unpack?(model, reader, b, a)`.
+     3. Set the global `compileMaterials` ([models.md](models.md)) (u8) to `c`.
+     4. `Model_Unpack(model, reader, b, a)`.
      5. `Reader_Close?(reader)`, which frees `data`.
-  5. Otherwise: `model` = `data`; `Model_Fixup?(data, data, data, b, a)`.
+  5. Otherwise: `model` = `data`; `Model_Fixup(data, data, data, b, a)`.
   6. If `wasPackedOut` is not none, store `packed`. Return `model`.
 
 ### Table_Load (name) -> table
@@ -638,11 +638,11 @@ Original: func_08844048
      return 0.
   2. If `name` ends in `ini` (any case):
      1. `table` = `Heap_AllocFromEnd(4, 8)`.
-     2. If not 0, `Ini_Parse?(table, data, size)`.
+     2. If not 0, `Ini_Parse(table, data, size)`.
      3. `Heap_Free(data)` (through its variable). Return `table` (0 if the
         allocation failed).
-  3. Otherwise: `d` = `Inp_Self?(data)` (returns its argument), then
-     `Inp_Prepare?(d)` (which sets the file's byte 0x00 to 1, adds the
+  3. Otherwise: `d` = `Ini_Self(data)` (returns its argument), then
+     `Ini_Prepare(d)` (which sets the file's byte 0x00 to 1, adds the
      file's address to its u32 at 0x04 and relocates the tree). Return
      `data`.
 

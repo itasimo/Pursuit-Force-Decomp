@@ -1,6 +1,6 @@
 # Meshes, skins, patches, shadow volumes and quaternions
 
-The model parts that `Model_Unpack?` (called by `Model_Load`,
+The model parts that `Model_Unpack` (called by `Model_Load`,
 [startup.md](startup.md)) builds out of a packed model file, and the code
 that saves, reloads, measures and draws them:
 
@@ -399,7 +399,7 @@ Original: func_089AE8C4
 Original: func_089AED80
 
 - **Description:** builds a patch set from its packed chunk (chunk type
-  0x23 of `Model_Unpack?`).
+  0x23 of `Model_Unpack`).
 - **Inputs:** `set`, 16 bytes (u32 count, ptr items); `source`, the chunk;
   `materials`, the material table; `flags`, u32 (bit 1: passed on as
   `tint`).
@@ -1108,7 +1108,7 @@ Original: func_089B3F7C
 
 ## Open questions
 
-- Functions outside this page, provisional names: `Model_Unpack?` (the
+- Functions outside this page, provisional names: `Model_Unpack` (the
   caller of the four `*_Unpack` functions), `PatchMesh_Build`,
   `Gfx_SetWorldMatrix?`, `VertexFormat_Write?`, `VertexFormat_Read?`,
   `Gu_BoneMatrix`, `Gu_DrawArray`, `Gu_FrontFace`, `Gu_StencilOp`,
@@ -1131,6 +1131,6 @@ Original: func_089B3F7C
 
 The functions named on each entry, the debug string `Num Skins: %d\n`,
 the initial values of `lastMorphWeight` (−1.0) and the shadow globals in
-the executable's data, the caller `Model_Unpack?` (which chunk type feeds
+the executable's data, the caller `Model_Unpack` (which chunk type feeds
 which unpacker), and the public documentation of the PSP graphics chip's
 command set and of the VFPU instruction set.

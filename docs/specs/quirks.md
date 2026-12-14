@@ -220,5 +220,74 @@ Entry format:
 | Q-1578 | [collision-pairs.md](collision-pairs.md#quirks) | `CylinderWall_Collide`, closed wall: a corner hit sets the depth and normal unconditionally, so a later shallower corner overrides an earlier deeper edge or corner. | yes |
 | Q-1579 | [collision-pairs.md](collision-pairs.md#quirks) | `CylinderWall_Collide`: the contact point is the cylinder centre pushed by the depth along the normal (not a point on the wall or on the cylinder surface). | yes |
 | Q-1580 | [collision-pairs.md](collision-pairs.md#quirks) | `AabbGeom_DebugDraw` builds a matrix and discards it: kind 3 geoms draw nothing in the debug view. | yes |
+| Q-1600 | [contacts.md](contacts.md#quirks) | `Contact_Process`: when A is driven and B is not, B is moved by `+vec` (the push-out vector meant for A), i.e. | yes |
+| Q-1601 | [contacts.md](contacts.md#quirks) | `ShapeTrigger_Clone`: when the allocation fails, the original still writes 1 to address 0x43 and the group to address 0x38 (a crash on most systems). | yes |
+| Q-1602 | [contacts.md](contacts.md#quirks) | `RayBox_Hit`: the hit parameter has no upper limit, so a box beyond the segment's end still reports a hit (the reported distance is then longer than the segment); only faces facing the ray are tested, in the order x, z, y, and a hit exactly on a face edge is missed (strict comparisons). | yes |
+| Q-1603 | [contacts.md](contacts.md#quirks) | `CompoundRay_Hit`: `found` is set by any child hit, even one whose distance is not below the best so far; if the first hitting child reports a distance ≥ 100000.0 the hit record receives an unset index, normal and point. | yes |
+| Q-1604 | [contacts.md](contacts.md#quirks) | `BodyContact_Solve`: the restitution is always 0.25 (factor −1.25) and no friction is applied; the contact record's friction and restitution are ignored between two dynamic bodies (unlike against static bodies). | yes |
+| Q-1605 | [contacts.md](contacts.md#quirks) | `MeshTree_RayWalk`: the whole 0x50-byte local hit record is copied up, but the leaf test writes only 0x40, 0x44 and 0x4C; the other fields of the caller's record get unset values. | yes |
+| Q-1606 | [contacts.md](contacts.md#quirks) | `MeshTree_RayHit`: the hit point is the tree-space start plus the **world-space** direction × t, and the distance is world length; both are right only when the tree's matrix is a pure translation of zero (identity). | yes |
+| Q-1607 | [contacts.md](contacts.md#quirks) | `Trigger_SaveTo` on a shape trigger saves only the first 0x60 bytes: the shape is not saved and the shape field holds a live address, which relocation would then offset. | yes |
+| Q-1608 | [contacts.md](contacts.md#quirks) | The solvers read the joint's contact record without checking it. | yes |
+| Q-1610 | [contacts.md](contacts.md#quirks) | `MeshTree_RayWalk`: a split axis other than 1–3 leaves both child boxes equal to the parent's (with `h` not halved) and visits the right child first. | yes |
+| Q-1611 | [contacts.md](contacts.md#quirks) | `PairSet_Add`: the peak is updated with the count before the pair is added, so it lags one addition behind. | yes |
+| Q-1612 | [contacts.md](contacts.md#quirks) | `MeshLeaf_GetBounds` ignores the matrix rotation and takes the minimum from 0x20 and the maximum from 0x10 (the tree header uses 0x10 as the minimum). | yes |
+| Q-1700 | [effects-text.md](effects-text.md#quirks) | Landscape keeps both buffers near a section's centre. | yes |
+| Q-1701 | [effects-text.md](effects-text.md#quirks) | Ties favour the second. | yes |
+| Q-1702 | [effects-text.md](effects-text.md#quirks) | Last pool position never used. | yes |
+| Q-1703 | [effects-text.md](effects-text.md#quirks) | Rebuild leaks and ignores the pool. | yes |
+| Q-1704 | [effects-text.md](effects-text.md#quirks) | Stale effect tag. | yes |
+| Q-1705 | [effects-text.md](effects-text.md#quirks) | Ignored argument. | yes |
+| Q-1706 | [effects-text.md](effects-text.md#quirks) | Wrong ellipsoid test. | yes |
+| Q-1707 | [effects-text.md](effects-text.md#quirks) | Font release frees through the texture-set word. | yes |
+| Q-1708 | [effects-text.md](effects-text.md#quirks) | Wrap loop hang. | yes |
+| Q-1709 | [effects-text.md](effects-text.md#quirks) | White 0xA5. | yes |
+| Q-1710 | [effects-text.md](effects-text.md#quirks) | Advance from page 0. | yes |
+| Q-1711 | [effects-text.md](effects-text.md#quirks) | Number alignment. | yes |
+| Q-1712 | [effects-text.md](effects-text.md#quirks) | More than 8 digits. | yes |
+| Q-1713 | [effects-text.md](effects-text.md#quirks) | Jittered last digit. | yes |
+| Q-1714 | [effects-text.md](effects-text.md#quirks) | Glow alpha overflow. | yes |
+| Q-1715 | [effects-text.md](effects-text.md#quirks) | Text bottom from page 3. | yes |
+| Q-1800 | [ini-glow-font.md](ini-glow-font.md#quirks) | The `.ini` parser has no end-of-text checks. | yes |
+| Q-1801 | [ini-glow-font.md](ini-glow-font.md#quirks) | Fixed 256-byte buffers. | yes |
+| Q-1802 | [ini-glow-font.md](ini-glow-font.md#quirks) | A key without a value takes the next line. | yes |
+| Q-1803 | [ini-glow-font.md](ini-glow-font.md#quirks) | Failed allocation of a nested group. | yes |
+| Q-1804 | [ini-glow-font.md](ini-glow-font.md#quirks) | Zero string offsets are relocated. | yes |
+| Q-1805 | [ini-glow-font.md](ini-glow-font.md#quirks) | `IniGroup_CountKey` is case-sensitive while the group searches ignore case. | yes |
+| Q-1806 | [ini-glow-font.md](ini-glow-font.md#quirks) | Glow intensity is never reset. | yes |
+| Q-1807 | [ini-glow-font.md](ini-glow-font.md#quirks) | A group is its own glow. | yes |
+| Q-1808 | [ini-glow-font.md](ini-glow-font.md#quirks) | Swapped debug numbers. | yes |
+| Q-1809 | [ini-glow-font.md](ini-glow-font.md#quirks) | Chunk numbers are stored in a signed byte. | yes |
+| Q-1810 | [ini-glow-font.md](ini-glow-font.md#quirks) | `Glow_Rebind` reads the old node The node id is read through the glow's previous node pointer, without checking it; a glow with no node rebound to a model reads the u32 at address 0x8C. | yes |
+| Q-1811 | [ini-glow-font.md](ini-glow-font.md#quirks) | `FontFace_Release` frees pointers into the file The glyph, kerning and character-map pointers are passed to `Heap_Free`, which finds no block for them and does nothing; only the glyph pointer is then cleared, the other two keep their values. | yes |
+| Q-1812 | [ini-glow-font.md](ini-glow-font.md#quirks) | `FontFace_CodeForGlyph` returns 0 both for "not found" and for code 0. | yes |
+| Q-1900 | [models.md](models.md#quirks) | When chunks are read from a file (not in memory), the curve chunk (type 0x56) read for the animation is never freed: its heap block (taken from the end of the heap) leaks once per model with an animation that has curves. | yes |
+| Q-1901 | [models.md](models.md#quirks) | Second-layer materials are counted only when `textures` is not 0 but created whenever a record has a second texture and `singleLayerMaterials` is 0. | yes |
+| Q-1902 | [models.md](models.md#quirks) | A link (parent other than `oldRoot`, next or child) to a frame that is not in the list gives index −1, and the copy gets the word just before `out.items` (the `out` record's 8 unused bytes, i.e. | yes |
+| Q-1903 | [models.md](models.md#quirks) | Patches, nodes, skin meshes, `records68`, the light rig, the animation and skins get an offset in the stored model but no data and no size; the offset points at whatever is written next. | yes |
+| Q-1904 | [models.md](models.md#quirks) | A new box's far and fade start distances are not initialised. | yes |
+| Q-1905 | [models.md](models.md#quirks) | Frames update in list order; a frame listed before its parent uses the parent's world matrix from the previous update. | yes |
+| Q-1906 | [models.md](models.md#quirks) | Fading uses `>> 8`, so a frame that is fading never reaches full alpha through the fade (fade 254 with alpha 255 gives 253). | yes |
+| Q-1907 | [models.md](models.md#quirks) | "Roots" are the frames whose parent equals the first frame's parent, not frames without a parent. | yes |
+| Q-1908 | [models.md](models.md#quirks) | Stored materials' texture indices are resolved against the global texture set, not the model's own `textures`; with no global set, indexed textures are left unresolved. | yes |
+| Q-1909 | [models.md](models.md#quirks) | With alpha 0 it returns 0 instead of the view result, so `Frame_DrawTree` skips the children of a fully faded frame that has flag 0x02000000. | yes |
+| Q-2000 | [particles.md](particles.md#quirks) | The search stops as soon as the middle index reaches either bound and then only checks the middle entry, so the entry at index `pvsCount` − 1 can only be found when it is the only entry. | yes |
+| Q-2001 | [particles.md](particles.md#quirks) | Insertion moves to bucket (`b` × (`h` / `bucketCount`)) mod `bucketCount` until it finds an empty one, with no limit. | yes |
+| Q-2002 | [particles.md](particles.md#quirks) | A file that is not a PAK is used anyway. | yes |
+| Q-2003 | [particles.md](particles.md#quirks) | The first vertex of every oriented quad gets texture u = the particle's v instead of u. | yes |
+| Q-2004 | [particles.md](particles.md#quirks) | The translation is put into the matrix before it is multiplied by the size scale, so the mesh is drawn at position × size (from the world origin). | yes |
+| Q-2005 | [particles.md](particles.md#quirks) | The 512 quads are taken once per call and every bucket writes from the start of the buffer, while `Gfx_DrawQuads3D` draws from that memory (and shifts it in place by the camera origin). | yes |
+| Q-2006 | [particles.md](particles.md#quirks) | A sprite particle with flag 0x8 whose emitter is gone keeps whatever position the billboard slot held before. | yes |
+| Q-2007 | [particles.md](particles.md#quirks) | Reaching the end values sets them but leaves the mid→end rates in place, so size and colour go on changing past the end values until the particle dies (colours are clamped only when drawn). | yes |
+| Q-2008 | [particles.md](particles.md#quirks) | Lifetimes and frame timers use `timeStep` (the frame time when the handler was created) while motion, gravity, drag and spin use the current `frameTime`. | yes |
+| Q-2009 | [particles.md](particles.md#quirks) | When no bucket is free the result is 0, so the texture's particles go into bucket 0 and are drawn with its texture. | yes |
+| Q-2010 | [particles.md](particles.md#quirks) | `freeCount` starts at 512 but `freeHead` is none, so `Particles_Spawn` does nothing until `Particles_Update` has built the list. | yes |
+| Q-2011 | [particles.md](particles.md#quirks) | `material` still points at the freed record afterwards. | yes |
+| Q-2012 | [particles.md](particles.md#quirks) | The fifth light's colour becomes light 1's specular colour and every light after the fourth entry is dropped. | yes |
+| Q-2013 | [particles.md](particles.md#quirks) | A parent index not smaller than the node's own index reads a node pointer not yet set (heap contents). | yes |
+| Q-2014 | [particles.md](particles.md#quirks) | The random term is negated before use, so the brightening branch runs only when the random value is exactly 0.0 (and then changes nothing but the `brightness` scale). | yes |
+| Q-2015 | [particles.md](particles.md#quirks) | Mid and end colour bytes are stored as the low 8 bits of the truncated result, so a `brightness` above 1.0 can wrap bright colours to dark ones; the ≥ 256 tests that follow can never fire. | yes |
+| Q-2016 | [particles.md](particles.md#quirks) | The frame index is trunc((n − 1) × (r + 0.5)), which ranges up to about 1.5 × (n − 1), and the frame offset is not added to the first frame's u/v, so random start frames can lie beyond the frame grid. | yes |
+| Q-2017 | [particles.md](particles.md#quirks) | `pvsCurrent` still points into the freed file; `Pvs_Current` returns it while `pvsEnabled` is set. | yes |
 
 New entries are added as the behaviour specs are written.

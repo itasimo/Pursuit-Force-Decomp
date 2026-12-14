@@ -627,7 +627,7 @@ Original: func_089A61B4
 - **Behaviour:**
   1. `idx` = `Sample_AllocSlot?()` (outside: first record with `inUse`
      0, marked in use). If negative, return −1.
-  2. **From an archive:** `Archive_GetEntryInfo?(archive, name, info)`
+  2. **From an archive:** `Archive_GetEntryInfo(archive, name, info)`
      gives the entry's first sector and `size`. `sectors` = (`size` +
      2047) / 2048 (s32, signed division). `buf` =
      `Heap_AllocFromEnd(64, sectors × 2048)`.
@@ -677,7 +677,7 @@ Original: func_089A64A0
      `permanent`, `data` = `Heap_Alloc(64, bytes)`; else `data` =
      `Heap_AllocFromEnd(64, bytes)`; in these two cases `volatileData` =
      none.
-     - **From an archive:** `Archive_GetEntryInfo?(archive, name, info)`;
+     - **From an archive:** `Archive_GetEntryInfo(archive, name, info)`;
        `sectors` = (`size` + 2047) / 2048 (signed); `bytes` = `sectors` ×
        2048; allocate; `File_ReadSectors(archive's slot, first sector,
        sectors, data)`.
@@ -873,7 +873,7 @@ Original: func_089A7974
   2. `nodes` = `Heap_Alloc(16, count × 0x110)`.
   3. For `i` from 0 while `i` < `count` (u32): `m` = a copy of the 64
      bytes of `NodeReader_Matrix?(reader, i)`; `p` =
-     `NodeReader_Parent?(reader, i)`; `Node_Init?(node i, m, p = −1 ?
+     `NodeReader_Parent?(reader, i)`; `Frame_Init(node i, m, p = −1 ?
      none : node p, p)`; node i's 0x108 = `NodeReader_Value?(reader,
      i)`.
   4. For each node in order: `Node_Update?(node)`, then
@@ -902,7 +902,7 @@ Original: func_089A7C14
   1. `destination.count` = `set.count`; `destination.nodes` =
      `destination` + 0x10.
   2. For `i` from 0 while `i` < `destination.count`: with `p` = node i's
-     parent index, `Node_Init?(destination node i, address of source node
+     parent index, `Frame_Init(destination node i, address of source node
      i's 0x80, p = −1 ? none : destination node p, p)`; destination node
      i's 0x108 = source node i's 0x108.
   3. For each destination node: `Node_Update?`, then
@@ -1139,10 +1139,10 @@ Original: func_089AC7B0
 
 - Outside functions named here provisionally: `Stream_Open`,
   `Sample_AllocSlot?`, `Bank_AllocSlot?`, `Bank_OnVolatileLost?`,
-  `Sound_RateToPitch?`, `Sound3D_Volumes?`, `Archive_GetEntryInfo?`,
+  `Sound_RateToPitch?`, `Sound3D_Volumes?`, `Archive_GetEntryInfo`,
   `Bundle_FindFile?`, `Lib_StrNCopy?`, `Lib_QSort?`, `Vec_Normalize?`,
   `Vec_Transform?`, `Math_Sin?`, `Math_Cos?`, `Gfx_SetWorldMatrix?`,
-  `Gfx_AllocFloatVertices?`, `Node_Init?`, `Node_Update?`,
+  `Gfx_AllocFloatVertices?`, `Frame_Init`, `Node_Update?`,
   `Matrix_InvertRigid?`, `NodeReader_…?`, `Pose_SetBone?`, the mixer
   thread that consumes the pending masks, and who sets event bits 0x8 /
   0x10 of a stream and `option5`.
